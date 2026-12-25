@@ -563,7 +563,8 @@ main > .faseband:first-child, main > .sr-only:first-child + .faseband { margin-t
 .kal-periode { font-weight: 600; }
 .kal-raster { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 .kal-kop { text-align: center; font-size: .8rem; color: var(--tekst-zacht); font-weight: 600; }
-.kal-dag { min-height: var(--min-knop); aspect-ratio: 1 / 1; border: 1px solid var(--rand); border-radius: 4px; background: var(--kaart);
+/* Vaste hoogte in plaats van aspect-ratio: zo hangt de rijhoogte niet af van hoe een (oudere) browser die berekent. */
+.kal-dag { width: 100%; min-width: 0; height: 64px; border: 1px solid var(--rand); border-radius: 4px; background: var(--kaart);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; font: inherit; color: var(--tekst); padding: 2px; }
 button.kal-dag { cursor: pointer; }
 button.kal-dag:active { background: var(--hoofdkleur-licht); }
@@ -608,7 +609,7 @@ button.kal-dag:active { background: var(--hoofdkleur-licht); }
 .snelrij-pijl { font-size: 1.6rem; line-height: 1; color: var(--accent-sterk); }
 .patient-modus main { max-width: 760px; }
 .oefenkalender #vandaag-aanduiden { width: 100%; margin-bottom: 16px; }
-@media (max-width: 600px) { .kal-dag { aspect-ratio: auto; min-width: 0; } } /* anders overlappen de vakjes */
+@media (max-width: 600px) { .kal-dag { height: 50px; } }
 
 /* Oefenschema's (bv. quadriceps): blok volgens de weken na de operatie */
 .schema-stap { margin: -4px 0 8px; color: var(--hoofdkleur); font-weight: 600; }
