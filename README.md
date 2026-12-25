@@ -74,8 +74,10 @@ andere weg geen fiches te zien. De bestanden staan in een privé-opslag (bucket 
 - **Stopzetten** verbergt het programma voor de patiënt. **Patiënt verwijderen** wist het account en alle programma's.
 
 ### De patiënt
-- Scant de QR-code met zijn gsm (of typt de code en het wachtwoord in) en ziet **Mijn programma**:
-  per oefening de dosering, de notitie en de fiche. Na de eerste keer werkt het ook zonder internet.
+- Scant de QR-code met zijn gsm (of typt de code en het wachtwoord in) en ziet het startscherm **Vandaag**:
+  zijn fase, de oefeningen voor thuis (met dosering en notitie) en de knop **Vandaag aanduiden**.
+  Onderaan staan **Mijn oefeningen**, **Mijn oefenkalender**, **Mijn vooruitgang** en **Mijn testresultaten**.
+  Na de eerste keer werkt het ook zonder internet.
 - Een patiënt ziet **enkel** de fiches in zijn eigen actieve programma's. Dat wordt afgedwongen in de databank (RLS).
 - Er worden geen mails naar patiënten gestuurd. Achter de code zit een intern adres (`…@patienten.praktijkfiches.invalid`).
 
@@ -129,8 +131,8 @@ Overzicht van de revalidatieprotocollen (VKB, enkelverstuiking) met hun fasen en
   daarna voor deze patiënt aanpassen. Het programma van de vorige fase wordt stopgezet (niet gewist).
 - **Terug naar de vorige fase** kan ook; het programma van die fase wordt dan opnieuw actief.
 - **Zichtbaar voor deze patiënt**: per onderdeel de standaard van de fase volgen, of aan/uit zetten voor deze patiënt.
-- De patiënt ziet in **Mijn programma**: "Fase 2 van 9", de titel en het doel in patiënttaal, waar hij naartoe werkt
-  (de criteria in patiënttaal) en zijn oefeningen, telkens enkel als dat zichtbaar staat.
+- De patiënt ziet bovenaan **Vandaag** een donkere band met "Fase 2 van 9", de titel en het doel in patiënttaal.
+  In **Mijn vooruitgang** staat waar hij naartoe werkt (de criteria in patiënttaal), in **Mijn oefeningen** zijn oefeningen, telkens enkel als dat zichtbaar staat.
   Drempels, testmethodes en je opmerkingen ziet een patiënt nooit (de databank geeft enkel patiëntteksten door).
 
 ## Criteria afvinken (stap 3)
@@ -196,14 +198,29 @@ tegel open stond, zodat je na bv. een testmoment op dezelfde plek terugkomt.
 
 ### Eenmalig instellen in Supabase
 - **SQL Editor**: plak `supabase/migraties/013_oefensessies.sql` en klik **Run**.
+- Doe hetzelfde met `supabase/migraties/021_pijnregel.sql` (zet de pijnregel van een al aangepast oefenschema gelijk).
 
 ### Hoe het werkt
-- De patiënt ziet onder zijn programma's **Mijn oefenkalender** (5 weken, terug te bladeren). Hij tikt op een dag
-  (vandaag of eerder, als hij het vergat) of op **Vandaag aanduiden**, en duidt aan: **Ja, alles gedaan**, **Ja, een deel**
+- De patiënt tikt op het startscherm op **Vandaag aanduiden**. In **Mijn oefenkalender** (5 weken, terug te bladeren)
+  kan hij ook een vorige dag kiezen, als hij het vergat. Hij kiest de dag en duidt aan: **Ja, alles gedaan**, **Ja, een deel**
   of **Nee, niet geoefend**, met feedback: pijn (0–10), zwelling, wat ging goed, wat was moeilijk.
+  Er is niets vooraf ingevuld. Heeft hij geoefend, dan moet hij een pijnscore kiezen; bij **Nee, niet geoefend** hoeft dat niet.
+  Zwelling, stijfheid en de tekstvakken zijn optioneel.
   Eén ingave per dag; een dag kan hij nog aanpassen. Geen reeks of druk om elke dag te oefenen.
 - Jij ziet in de strook **Oefensessies** dezelfde kalender (✓ alles, ◐ een deel, ✕ niet), het aantal dagen geoefend en de
-  gemiddelde pijn van de laatste 14 dagen, een **signaal** bij pijn ≥ 5/10 of meer zwelling, een pijngrafiek en de feedback.
+  gemiddelde pijn van de laatste 14 dagen, een **signaal** bij oranje of rood, een pijngrafiek en de feedback.
+- **Zonder internet:** de feedback wordt op het toestel bewaard en de patiënt ziet "Nog niet verstuurd". Versturen gebeurt vanzelf
+  zodra hij internet heeft **en de app open staat**. Tot dan zie jij die feedback (en een signaal) niet.
+  Afmelden met onverstuurde feedback kan enkel na een waarschuwing, want dan gaat ze verloren.
+- **Verkeerslicht:** pijn 0–3/10 is groen, 4–5 is oranje, vanaf 6 rood. Meer zwelling of stijver is minstens oranje.
+  Twee keer na elkaar oranje (binnen 2 dagen) of pijn die blijft stijgen, wordt ook rood.
+- **Signalen in de patiëntenlijst:** patiënten met een oranje of rood licht staan bovenaan **Patiënten** (rood eerst), met de
+  datum en de reden. Tik erop en je ziet meteen de oefensessies. Op het startscherm (in Beheer) toont de tegel Patiënten het aantal.
+  Een signaal blijft staan tot de patiënt nieuwe, groene feedback geeft, hoogstens 14 dagen. Je krijgt geen melding: open de app
+  om de signalen te zien.
+- **Contact bij rood:** de patiënt leest "Neem contact op met Filip" (`CONTACT_NAAM` in `js/config.js`). Er is geen mailknop:
+  `CONTACT_EMAIL` is bewust leeg, want dat bestand is openbaar en een mailadres daarin kan spam opleveren.
+- De grenzen staan bovenaan `js/verkeerslicht.js`; de pijnregel in het oefenschema ("hoogstens 3 op 10") hoort daarbij.
 - Dit zijn gezondheidsgegevens die de patiënt zelf ingeeft: voor echte patiënten hoort dit bij het GDPR-advies.
 
 ## Opbouw
@@ -294,10 +311,11 @@ Let op: de app op het beginscherm en dezelfde website in Safari hebben **elk hun
 | Koppeling met Supabase (adres en sleutel) | `js/config.js` |
 | Alle contact met Supabase | `js/bron.js` |
 | Gedeelde fiches ophalen (offline kopie) | `js/sync.js` |
-| Patiënten, oefenprogramma's, patiëntscherm ("Mijn programma") en de kiesbalk | `js/patienten.js` |
+| Patiënten, oefenprogramma's, patiëntscherm ("Vandaag") en de kiesbalk | `js/patienten.js` |
 | Protocollen, fasen en criteria | `js/protocollen.js` |
 | Testmomenten, LSI en grafieken | `js/testen.js` |
 | Oefenkalender en feedback van de patiënt | `js/sessies.js` |
+| Feedback bewaren en later versturen | `js/wachtrij.js` |
 | Signaal bij de oefenkalender (pijn, zwelling, stijfheid) | `js/verkeerslicht.js` |
 | Opvolgnotities (enkel voor de schrijver) | `js/notities.js` |
 | Oefenschema's volgens de weken na de operatie (startinhoud in `data/schema-quadriceps.json`) | `js/schemas.js` |
@@ -330,6 +348,7 @@ pip install playwright && python3 -m playwright install chromium   # eenmalig
 python3 -m http.server 8765 &
 python3 test/test_app.py         # hele app: lokale en gedeelde modus (met nagebootste server)
 python3 test/test_bron_echt.py   # echte Supabase-bibliotheek tegen nagebootste server
+python3 test/test_patient.py     # patiëntweergave op gsm en iPad
 ```
 
 De databankregels (rollen en RLS) testen kan in een lokale Postgres: `supabase/test/stub_supabase.sql`,

@@ -18,6 +18,7 @@ python3 -m http.server 8765          # app lokaal op http://localhost:8765 (ook 
 pip install playwright && python3 -m playwright install chromium   # eenmalig
 python3 test/test_app.py             # hele app: deel 1 lokale modus, deel 2 gedeelde modus met test/mock-bron.js
 python3 test/test_bron_echt.py       # echte js/bron.js + Supabase-bibliotheek tegen nagebootste HTTP-antwoorden
+python3 test/test_patient.py     # patiëntweergave op gsm en iPad
 ```
 
 De testscripts zijn één doorlopende `main()` met `stap(...)`-meldingen; er is geen manier om één test apart te draaien.
@@ -48,7 +49,7 @@ in volgorde, dan `supabase/test/test_rls.sql`.
 - *lokaal* (config leeg): alles in IndexedDB `praktijkfiches`, structuur uit `data/structuur.json` bij de eerste start.
 - *gedeeld* (Supabase): IndexedDB `praktijkfiches-gedeeld` als offline kopie; wijzigen kan enkel online.
   Na aanmelden bepaalt `profielen.rol` wat er gebeurt: `null` → "Nog geen toegang", `therapeut`/`beheerder` → de app,
-  `patient` → `startPatient()` in `patienten.js` ("Mijn programma"). Patiënten melden zich aan met een code (`PT-…`)
+  `patient` → `startPatient()` in `patienten.js` (startscherm "Vandaag"). Patiënten melden zich aan met een code (`PT-…`)
   die `bron.codeNaarEmail` omzet naar een intern e-mailadres.
 
 **Lagen.**
@@ -72,6 +73,7 @@ Die modules gebruiken `ctx` in plaats van `app.js` te importeren (zo zijn er gee
 - `protocollen.js`: protocollen → fasen → criteria en standaardoefeningen; een protocol hangt aan een categorie (SQL 011).
 - `testen.js`: testmomenten, LSI-berekening en grafieken (Chart.js in `js/vendor/`).
 - `sessies.js` + `verkeerslicht.js`: oefenkalender met feedback van de patiënt en het signaal (pijn, zwelling, stijfheid).
+- `wachtrij.js`: feedback van de patiënt eerst op het toestel bewaren, dan versturen (ook na een periode zonder internet).
 - `notities.js`: opvolgnotities, enkel zichtbaar voor de schrijver (RLS in SQL 020).
 - `schemas.js`: week-gebonden oefenschema's; inhoud uit de tabel `oefenschemas`, met `data/schema-<id>.json` als terugval.
 

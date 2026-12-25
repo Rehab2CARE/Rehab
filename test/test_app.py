@@ -76,6 +76,8 @@ def main():
 
         # ---------------- Deel 1: lokale modus ----------------
         print('Deel 1: lokale modus')
+        # js/config.js is ingevuld (Supabase): voor de lokale modus een lege config gebruiken
+        page.route('**/js/config.js', lambda r: r.fulfill(body="export const SUPABASE = { URL: '', ANON_KEY: '' };", content_type='text/javascript'))
         page.goto(BASIS)
         expect(page.locator('.tegel-titel', has_text='Oefenfiches')).to_be_visible()
         expect(page.locator('.tegel-titel', has_text='Games')).to_be_visible()
@@ -131,6 +133,7 @@ def main():
         assert any(f['soort'] == 'pdf' and f['bestand_pad'] in s['bestanden'] for f in s['fiches']), 'PDF staat in de opslag'
         assert any(f['soort'] == 'tekst' and '3 x 10' in (f['tekst'] or '') for f in s['fiches']), 'tekst mee gekopieerd'
         stap('oude lokale fiches gekopieerd en samengevoegd (geen dubbel onderdeel)')
+        page.wait_for_timeout(1500)  # het wissen wordt pas afgerond bij het herladen; de app eerst de opdracht laten geven
         page.reload()
         beheer_aan(page); page.click('#instellingen')
         expect(page.locator('#kopieer-oud')).to_have_count(0)
@@ -146,7 +149,7 @@ def main():
         stap('categorie toegevoegd op de server')
 
         # volgorde: Mobiliteit naar voren
-        titels = page.locator('.tegel-titel').all_inner_texts()
+        titels = page.locator('.tegel-titel').all_text_contents()
         i = titels.index('Mobiliteit')
         page.locator(f'[data-actie=op][data-i="{i}"]').click()
         expect(page.locator('.tegel-titel').nth(i - 1)).to_have_text('Mobiliteit')
@@ -166,13 +169,13 @@ def main():
         stap('geüploade PDF opent zonder opnieuw te downloaden')
         page.go_back()
         n = page.locator('.tegel-fiche').count()
-        idx = page.locator('.tegel-titel').all_inner_texts().index('Squat')
+        idx = page.locator('.tegel-titel').all_text_contents().index('Squat')
         page.locator(f'[data-actie=hernoem][data-i="{idx}"]').click()
         dialoog_ok(page, {'titel': 'Squat (diep)', 'tekst': 'Diep zitten, 3x8'})
         expect(page.locator('.tegel-titel', has_text='Squat (diep)')).to_be_visible()
         assert any(f['titel'] == 'Squat (diep)' and f['tekst'] == 'Diep zitten, 3x8' for f in server(page)['fiches'])
         stap('tekstfiche gewijzigd op de server')
-        idx = page.locator('.tegel-titel').all_inner_texts().index('voorbeeld')
+        idx = page.locator('.tegel-titel').all_text_contents().index('voorbeeld')
         page.locator(f'[data-actie=weg][data-i="{idx}"]').click()
         page.click('#dialoog-ok')
         expect(page.locator('.tegel-fiche')).to_have_count(n - 1)

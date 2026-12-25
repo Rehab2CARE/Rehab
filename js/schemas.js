@@ -90,15 +90,20 @@ function perPlaats(schema, blok) {
 
 // ---------- Patiënt ----------
 
-// Sectie op de pagina "Oefenprogramma": de kaarten van het huidige blok
-export function patientSectie(schema, blok, esc) {
-  const { thuis, praktijk } = perPlaats(schema, blok);
-  const kaart = ({ o, i, def }) => `
+// Sectie op de pagina "Mijn oefeningen": de kaarten van het huidige blok
+const schemaKaart = (schema, esc) => ({ o, i, def }) => `
     <li><a class="kaart" href="#/schema/${encodeURIComponent(schema.id)}/${i}">
       <span class="kaart-titel">${esc(def.naam || o.vak.naam)}</span>
       <span class="kaart-dosering">${esc([o.frequentie, o.volume].filter(Boolean).join(' · '))}</span>
       ${o.hoek ? `<span class="kaart-notitie">${esc(o.hoek)}</span>` : ''}
     </a></li>`;
+
+// Enkel de oefeningen voor thuis (startscherm "Vandaag")
+export const thuisKaarten = (schema, blok, esc) => perPlaats(schema, blok).thuis.map(schemaKaart(schema, esc)).join('');
+
+export function patientSectie(schema, blok, esc) {
+  const { thuis, praktijk } = perPlaats(schema, blok);
+  const kaart = schemaKaart(schema, esc);
   return `
     <section class="programma schema" data-schema="${esc(schema.id)}">
       <h2>${esc(schema.titel)}</h2>

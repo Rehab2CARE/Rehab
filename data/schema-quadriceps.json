@@ -5,7 +5,7 @@
   "titel": "Je bovenbeenspier trainen",
   "titel_therapeut": "Quadricepsschema — oefenselectie en belastingsprogressie",
   "uitleg": "Deze oefeningen maken je bovenbeenspier (quadriceps) stap voor stap sterker. Je kinesitherapeut kiest welke stap bij jou past.",
-  "pijnregel": "Pijn tijdens het oefenen mag, maar hoogstens 2 à 4 op 10. Wordt je knie de volgende dag dikker of pijnlijker? Vertel het je kinesitherapeut.",
+  "pijnregel": "Pijn tijdens het oefenen mag, maar hoogstens 3 op 10. Wordt je knie de volgende dag dikker of pijnlijker? Vertel het je kinesitherapeut.",
   "protocollen": [
     "vkb"
   ],
@@ -519,7 +519,7 @@
             "progressie": "Contractie-intensiteit opvoeren."
           },
           "frequentie": "1 keer per dag",
-          "intensiteit": "Niet voluit. Pijn mag, maar hoogstens 2 à 4 op 10",
+          "intensiteit": "Niet voluit. Pijn mag, maar hoogstens 3 op 10",
           "volume": "12 à 15 keer aanspannen, telkens 8 à 10 seconden of langer",
           "progressie": "Duw harder.",
           "hoek": "Knie gebogen tussen 45 en 60 graden"
@@ -534,7 +534,7 @@
             "progressie": "Last distaal op het scheenbeen en/of de houdduur opvoeren."
           },
           "frequentie": "3 à 5 keer per week",
-          "intensiteit": "Niet voluit. Pijn mag, maar hoogstens 2 à 4 op 10",
+          "intensiteit": "Niet voluit. Pijn mag, maar hoogstens 3 op 10",
           "volume": "3 à 4 keer volhouden tot het niet meer gaat (45 à 90 seconden)",
           "progressie": "Een zwaarder gewichtje of langer vasthouden.",
           "hoek": "Knie gebogen tussen 45 en 60 graden"
@@ -616,7 +616,7 @@
             "progressie": "Contractie-intensiteit opvoeren."
           },
           "frequentie": "1 keer per dag",
-          "intensiteit": "Niet voluit. Pijn mag, maar hoogstens 2 à 4 op 10",
+          "intensiteit": "Niet voluit. Pijn mag, maar hoogstens 3 op 10",
           "volume": "12 à 15 keer aanspannen, telkens 8 à 10 seconden of langer",
           "progressie": "Duw harder.",
           "hoek": "Knie gebogen tussen 45 en 60 graden"
@@ -631,7 +631,7 @@
             "progressie": "Last distaal, houdduur of knieflexiehoek opvoeren."
           },
           "frequentie": "3 à 5 keer per week",
-          "intensiteit": "Niet voluit. Pijn mag, maar hoogstens 2 à 4 op 10",
+          "intensiteit": "Niet voluit. Pijn mag, maar hoogstens 3 op 10",
           "volume": "3 à 4 keer volhouden tot het niet meer gaat (45 à 90 seconden)",
           "progressie": "Een zwaarder gewichtje, langer vasthouden of een grotere hoek.",
           "hoek": "Knie gebogen tussen 45 en 60 graden"
@@ -660,7 +660,7 @@
             "progressie": "Knieflexiehoek, positieve scheenhoek (dus het extern knieflexiemoment) en houdduur opvoeren; gewicht verschuiven naar het geopereerde been."
           },
           "frequentie": "2 keer per dag",
-          "intensiteit": "Je eigen gewicht, niet voluit. Pijn hoogstens 2 à 4 op 10",
+          "intensiteit": "Je eigen gewicht, niet voluit. Pijn hoogstens 3 op 10",
           "volume": "3 à 6 keer volhouden tot het niet meer gaat (45 à 90 seconden)",
           "progressie": "Dieper zakken, je knieën verder naar voren en langer vasthouden. Zet meer gewicht op je geopereerde been.",
           "hoek": "Knie gebogen tussen 45 en 60 graden"
@@ -730,7 +730,7 @@
             "progressie": "Contractie-intensiteit opvoeren."
           },
           "frequentie": "1 keer per dag",
-          "intensiteit": "Niet voluit. Pijn mag, maar hoogstens 2 à 4 op 10",
+          "intensiteit": "Niet voluit. Pijn mag, maar hoogstens 3 op 10",
           "volume": "12 à 15 keer aanspannen, telkens 8 à 10 seconden of langer",
           "progressie": "Duw harder.",
           "hoek": "Knie gebogen tussen 60 en 90 graden"
@@ -745,7 +745,7 @@
             "progressie": "Last distaal, houdduur of knieflexiehoek opvoeren."
           },
           "frequentie": "3 à 5 keer per week",
-          "intensiteit": "Niet voluit. Pijn mag, maar hoogstens 2 à 4 op 10",
+          "intensiteit": "Niet voluit. Pijn mag, maar hoogstens 3 op 10",
           "volume": "3 à 6 keer volhouden tot het niet meer gaat (45 à 90 seconden)",
           "progressie": "Een zwaarder gewichtje, langer vasthouden of een grotere hoek.",
           "hoek": "Knie gebogen tussen 60 en 90 graden"
@@ -760,7 +760,7 @@
             "progressie": "Knieflexiehoek, positieve scheenhoek en houdduur opvoeren."
           },
           "frequentie": "1 à 2 keer per dag",
-          "intensiteit": "Je eigen gewicht, niet voluit. Pijn hoogstens 2 à 4 op 10",
+          "intensiteit": "Je eigen gewicht, niet voluit. Pijn hoogstens 3 op 10",
           "volume": "3 à 6 keer volhouden tot het niet meer gaat (45 à 90 seconden)",
           "progressie": "Dieper zakken, je knie verder naar voren en langer vasthouden.",
           "hoek": "Knie gebogen tussen 45 en 60 graden"
@@ -829,7 +829,7 @@
             "progressie": "Knieflexiehoek en positieve scheenhoek opvoeren."
           },
           "frequentie": "1 à 2 keer per dag",
-          "intensiteit": "Je eigen gewicht, niet voluit. Pijn hoogstens 2 à 4 op 10",
+          "intensiteit": "Je eigen gewicht, niet voluit. Pijn hoogstens 3 op 10",
           "volume": "2 à 4 keer volhouden tot het niet meer gaat (30 à 60 seconden)",
           "progressie": "Dieper zakken en je knie verder naar voren.",
           "hoek": "Knie gebogen tussen 60 en 90 graden"
@@ -898,7 +898,7 @@
             "progressie": "Knieflexiehoek, positieve scheenhoek en houdduur opvoeren richting maximale yielding isometrieën."
           },
           "frequentie": "2 à 3 keer per week",
-          "intensiteit": "Je eigen gewicht, voluit. Pijn hoogstens 2 à 4 op 10",
+          "intensiteit": "Je eigen gewicht, voluit. Pijn hoogstens 3 op 10",
           "volume": "2 à 4 keer volhouden tot het niet meer gaat (20 à 45 seconden)",
           "progressie": "Dieper zakken, je knie verder naar voren en langer vasthouden.",
           "hoek": "Knie gebogen tussen 60 en 90 graden",
@@ -914,7 +914,7 @@
             "progressie": "Knieflexiehoek en positieve scheenhoek opvoeren."
           },
           "frequentie": "1 à 2 keer per dag",
-          "intensiteit": "Je eigen gewicht, niet voluit. Pijn hoogstens 2 à 4 op 10",
+          "intensiteit": "Je eigen gewicht, niet voluit. Pijn hoogstens 3 op 10",
           "volume": "2 à 4 keer volhouden tot het niet meer gaat (30 à 60 seconden)",
           "progressie": "Dieper zakken en je knie verder naar voren.",
           "hoek": "Knie gebogen tussen 60 en 90 graden"
@@ -999,7 +999,7 @@
             "progressie": "Knieflexiehoek en positieve scheenhoek opvoeren."
           },
           "frequentie": "1 à 2 keer per dag",
-          "intensiteit": "Je eigen gewicht, niet voluit. Pijn hoogstens 2 à 4 op 10",
+          "intensiteit": "Je eigen gewicht, niet voluit. Pijn hoogstens 3 op 10",
           "volume": "2 à 4 keer volhouden tot het niet meer gaat (30 à 60 seconden)",
           "progressie": "Dieper zakken en je knie verder naar voren.",
           "hoek": "Knie gebogen op 90 graden"

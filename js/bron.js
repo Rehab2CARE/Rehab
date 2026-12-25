@@ -11,6 +11,7 @@ export const isPatientCode = t => /^pt-[a-z0-9]{4,}$/i.test(String(t).trim());
 const BUCKET = 'fiches';
 let sb = null;
 
+export const contact = () => ({ naam: SUPABASE.CONTACT_NAAM || 'je kinesitherapeut', email: SUPABASE.CONTACT_EMAIL || '' });
 export const isIngesteld = () => !!(SUPABASE.URL && SUPABASE.ANON_KEY);
 
 // Leesbare foutmeldingen in plaats van technische
@@ -353,6 +354,18 @@ export async function mijnTestresultaten() {
 export async function sessiesVan(patientId) {
   return ok(await sb.from('oefensessies').select('*, programma:programmas(titel)').eq('patient_id', patientId)
     .order('datum', { ascending: false }).order('aangemaakt', { ascending: false }).limit(90));
+}
+// Sessies van alle patiënten vanaf een datum, voor de signalen in de patiëntenlijst.
+// In stukken ophalen: Supabase geeft hoogstens 1000 rijen per keer, en een signaal mag nooit stil wegvallen.
+export async function sessiesSinds(datum) {
+  const STUK = 1000;
+  const uit = [];
+  for (let van = 0; ; van += STUK) {
+    const rijen = ok(await sb.from('oefensessies').select('patient_id, datum, pijn, zwelling, stijfheid').gte('datum', datum)
+      .order('datum', { ascending: false }).order('id').range(van, van + STUK - 1));
+    uit.push(...rijen);
+    if (rijen.length < STUK) return uit;
+  }
 }
 export async function mijnSessies() {
   return ok(await sb.from('oefensessies').select('id, programma_id, datum, gedaan, pijn, zwelling, stijfheid, goed, moeilijk, aangemaakt')

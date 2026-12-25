@@ -217,6 +217,18 @@ dialog input, dialog textarea, dialog select {
   min-height: var(--min-knop); padding: 10px 12px; border: 1px solid var(--rand); border-radius: 4px; background: #fff;
 }
 dialog textarea { min-height: 260px; resize: vertical; }
+/* Keuze met grote knoppen (radio's) in een dialoog */
+.keuzeknoppen { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 8px; }
+#dialoog-velden:has(.keuzeknoppen) > * + * { margin-top: 22px; }
+.keuzeknoppen legend { padding: 0; margin-bottom: 8px; font-size: 1rem; font-weight: 600; color: var(--tekst); }
+.keuzeknoppen-smal { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.keuzeknoppen-smal .hulp { grid-column: 1 / -1; }
+dialog .keuzeknop { position: relative; display: block; cursor: pointer; font-size: 1rem; color: var(--tekst); }
+dialog .keuzeknop input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
+.keuzeknop span { display: flex; align-items: center; min-height: var(--min-knop); padding: 8px 14px; border: 1.5px solid var(--rand-sterk); border-radius: 4px; background: var(--kaart); }
+.keuzeknoppen-smal .keuzeknop span { justify-content: center; padding: 8px 0; font-weight: 600; }
+.keuzeknop input:checked + span { background: var(--hoofdkleur); border-color: var(--hoofdkleur); color: #fff; }
+.keuzeknop input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
 .dialoog-knoppen { display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px; }
 .hulp { font-size: .8rem; color: var(--tekst-zacht); margin: 0; }
 
@@ -230,8 +242,12 @@ dialog textarea { min-height: 260px; resize: vertical; }
 
 @media (max-width: 600px) {
   :root { font-size: 16px; }
-  .tegels, .tegels.groot { grid-template-columns: 1fr 1fr; }
+  .tegels { grid-template-columns: 1fr 1fr; }
+  .tegels.groot { grid-template-columns: 1fr; } /* onder elkaar: lange titels passen anders niet */
+  .tegels.groot .tegel-link { min-height: 96px; }
   .kruimels { display: none; }
+  /* Zonder andere knoppen in de balk (aanmelden, startscherm van de patiënt): toon de appnaam */
+  .balk:not(:has(.knop:not([hidden]))) .kruimels { display: flex; }
 }
 
 /* Aanmelden en gebruikers (gedeelde modus) */
@@ -257,6 +273,14 @@ dialog textarea { min-height: 260px; resize: vertical; }
 .lijst a { display: flex; flex-direction: column; gap: 2px; padding: 14px 18px; min-height: var(--min-knop); text-decoration: none; color: var(--tekst); }
 .lijst a:active { background: var(--hoofdkleur-licht); }
 .lijst-titel { font-weight: 600; font-size: 1.05rem; }
+/* Signalen (oranje of rood) in de patiëntenlijst en op de tegel Patiënten */
+.lijst-kop { font-size: 1.2rem; margin: 24px 0 8px; }
+.lijst-signalen { margin-top: 8px; }
+.rij-signaal { border-left: 5px solid var(--vl-oranje); }
+.rij-signaal-rood { border-left-color: var(--vl-rood); }
+.lijst-signaal { font-size: .95rem; }
+.tegel-signalen { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .95rem; font-weight: 600; }
+.vl-mail { margin: 10px 0 4px; white-space: normal; }
 .lijst-sub { color: var(--tekst-zacht); font-size: .9rem; }
 .label { display: inline-block; vertical-align: middle; font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; padding: 2px 7px; border-radius: 4px; border: 1px solid var(--rand-sterk); color: var(--tekst-zacht); }
 .label-aan { background: var(--hoofdkleur-licht); color: var(--hoofdkleur); }
@@ -365,10 +389,52 @@ details.paneel summary { cursor: pointer; min-height: var(--min-knop); display: 
 
 /* Opvolging in de patiëntweergave */
 .revalidatie { background: var(--kaart); border: 1px solid var(--rand); border-top: 4px solid var(--hoofdkleur); border-radius: var(--radius); padding: 18px 20px; margin-bottom: 24px; box-shadow: var(--schaduw); }
-.revalidatie-fase { margin: 0; font-weight: 700; color: var(--hoofdkleur); text-transform: uppercase; letter-spacing: .05em; font-size: .85rem; }
 .revalidatie h2 { margin: 6px 0; font-size: 1.35rem; }
 .revalidatie h3 { margin: 16px 0 6px; font-size: 1.05rem; }
-.fasebalk-patient li span { width: 34px; height: 34px; font-size: .85rem; }
+.revalidatie > h3:first-child { margin-top: 0; }
+
+/* Faseband: donkere band met groot fasenummer en de fasestrook (patiëntweergave).
+   De achtergrond loopt over de volle schermbreedte (schaduw + clip-path), zonder horizontaal scrollen. */
+.faseband {
+  background: var(--band); color: var(--band-tekst);
+  box-shadow: 0 0 0 100vmax var(--band); clip-path: inset(0 -100vmax);
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px 40px; align-items: end;
+  padding: 28px 0 30px; margin-bottom: 28px;
+}
+/* Bovenaan de pagina: tegen de bovenbalk aan */
+main > .faseband:first-child, main > .sr-only:first-child + .faseband { margin-top: -24px; }
+.faseband-nr {
+  margin: 0; display: flex; align-items: baseline; gap: 6px;
+  font-family: var(--letter-titel); font-weight: 700; line-height: .82; letter-spacing: -.01em;
+  font-size: clamp(5rem, 13vw, 9rem);
+}
+.faseband-nr small { font-size: .32em; font-weight: 600; letter-spacing: .02em; color: var(--band-zacht); }
+.faseband-boven { margin: 0 0 6px; font-size: .75rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--band-zacht); }
+.faseband h1, .faseband h2 {
+  margin: 0 0 10px; font-family: var(--letter-titel); font-weight: 700; text-transform: uppercase;
+  font-size: clamp(2rem, 4.4vw, 3.2rem); line-height: .95; letter-spacing: .01em; text-wrap: balance;
+}
+.faseband-doel { margin: 0; color: #c9cfd5; max-width: 58ch; text-wrap: pretty; }
+.fasestrook {
+  grid-column: 1 / -1; list-style: none; margin: 18px 0 0; padding: 0;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px;
+}
+.fasestrook li { display: grid; gap: 8px; }
+.fasestrook .seg { display: block; height: 6px; background: #22272c; position: relative; overflow: hidden; }
+.fasestrook .klaar .seg { background: #e9ecef; }
+.fasestrook .huidig .seg { background: rgb(255 90 31 / .28); }
+.fasestrook .huidig .seg i { position: absolute; inset: 0 auto 0 0; background: var(--accent); }
+.fasestrook .lbl { font-family: var(--letter-titel); font-size: .95rem; font-weight: 600; letter-spacing: .04em; color: var(--band-zacht); }
+.fasestrook .klaar .lbl { color: #d9dde1; }
+.fasestrook .huidig .lbl { color: var(--band-tekst); }
+@media (max-width: 560px) {
+  .faseband { grid-template-columns: minmax(0, 1fr); padding: 22px 0 24px; }
+  .faseband-nr { font-size: 4.5rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fasestrook .huidig .seg i { animation: fase-groei .9s ease-out both; }
+  @keyframes fase-groei { from { width: 0; } }
+}
 .doelen { margin: 0 0 12px; padding-left: 1.2em; }
 .doelen li { margin-bottom: 4px; }
 
@@ -467,7 +533,7 @@ details.paneel summary { cursor: pointer; min-height: var(--min-knop); display: 
 .rij-oranje td { background: #fff7e3; }
 .rij-rood td { background: #fdecea; }
 :root { --vl-groen: #2e8b57; --vl-oranje: #e0a100; --vl-rood: #c8372d; }
-.licht-bol { display: inline-block; width: 11px; height: 11px; border-radius: 50%; vertical-align: middle; margin-right: 2px; }
+.licht-bol { display: inline-block; flex: none; width: 11px; height: 11px; border-radius: 50%; vertical-align: middle; margin-right: 2px; }
 .licht-groen { background: var(--vl-groen); }
 .licht-oranje { background: var(--vl-oranje); }
 .licht-rood { background: var(--vl-rood); }
@@ -523,12 +589,26 @@ button.kal-dag:active { background: var(--hoofdkleur-licht); }
 .sessie-raster { display: grid; gap: 16px; grid-template-columns: minmax(260px, 520px) minmax(0, 1fr); align-items: start; margin-bottom: 12px; }
 @media (max-width: 800px) { .sessie-raster { grid-template-columns: 1fr; } }
 
-/* Patiënt: startscherm met drie knoppen */
-.patient-knoppen { list-style: none; padding: 0; margin: 0 0 16px; }
-.patient-knoppen .tegel { border-top: 5px solid var(--hoofdkleur); }
-.patient-knop { gap: 6px; }
-.patient-knop .tegel-titel::after { content: ' ›'; color: var(--hoofdkleur); }
-.knop-licht { display: inline-flex; align-items: center; gap: 6px; font-size: .95rem; font-weight: 600; margin-top: 4px; }
+/* Patiënt: startscherm "Vandaag" */
+.vandaag-datum::first-letter { text-transform: uppercase; }
+.vandaag-oefeningen { margin: 24px 0; }
+.vandaag-oefeningen h2 { font-size: 1.3rem; margin: 0 0 12px; }
+.vandaag-oefeningen h3 { font-size: 1.05rem; margin: 18px 0 8px; color: var(--tekst-zacht); }
+.vandaag-actie { background: var(--hoofdkleur-licht); border-radius: var(--radius); padding: 20px; margin: 24px 0; }
+.vandaag-actie h2 { font-size: 1.3rem; margin: 0 0 4px; }
+.vandaag-actie p { margin: 0 0 14px; }
+.vandaag-actie .knop { width: 100%; min-height: 56px; font-size: 1.05rem; font-weight: 600; }
+.vandaag-actie .knop-plat { background: var(--kaart); }
+.snelrijen { list-style: none; margin: 24px 0 0; padding: 0; border-top: 1px solid var(--rand); }
+.snelrijen li { border-bottom: 1px solid var(--rand); }
+.snelrij { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; padding: 12px 4px; color: var(--tekst); text-decoration: none; }
+.snelrij:active { background: var(--hoofdkleur-licht); }
+.snelrij b { display: block; font-weight: 600; font-size: 1.1rem; }
+.snelrij .hulp { margin: 0; }
+.snelrij-pijl { font-size: 1.6rem; line-height: 1; color: var(--accent-sterk); }
+.patient-modus main { max-width: 760px; }
+.oefenkalender #vandaag-aanduiden { width: 100%; margin-bottom: 16px; }
+@media (max-width: 600px) { .kal-dag { aspect-ratio: auto; min-width: 0; } } /* anders overlappen de vakjes */
 
 /* Oefenschema's (bv. quadriceps): blok volgens de weken na de operatie */
 .schema-stap { margin: -4px 0 8px; color: var(--hoofdkleur); font-weight: 600; }

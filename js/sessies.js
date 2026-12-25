@@ -19,6 +19,7 @@ export function initSessies(hulp) {
 export const GEDAAN = { alles: 'Alles gedaan', deel: 'Een deel gedaan', niet: 'Niet geoefend' };
 export const STIJFHEID = { beter: 'Soepeler dan de vorige keer', zelfde: 'Zoals de vorige keer', stijver: 'Stijver: minder goed strekken of plooien' };
 export const ZWELLING = { geen: 'Geen zwelling', minder: 'Minder dan de vorige keer', zelfde: 'Zoals de vorige keer', meer: 'Meer dan de vorige keer' };
+const PIJNVRAAG = 'Hoeveel pijn had je tijdens de oefeningen?';
 const TEKEN = { alles: '✓', deel: '◐', niet: '✕' };
 const WEKEN = 5;
 const KLEURCODE = { groen: '#2e8b57', oranje: '#e0a100', rood: '#c8372d' };
@@ -26,7 +27,8 @@ const KLEURCODE = { groen: '#2e8b57', oranje: '#e0a100', rood: '#c8372d' };
 // Lokale datum (niet UTC: middernacht in België is in UTC nog de vorige dag)
 const isoDag = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 export const vandaag = () => isoDag(new Date());
-const datumKort = d => new Date(d + 'T00:00:00').toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric', month: 'short' });
+export const dagenGeleden = n => { const d = new Date(); d.setDate(d.getDate() - n); return isoDag(d); };
+export const datumKort = d => new Date(d + 'T00:00:00').toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric', month: 'short' });
 const datumLang = d => new Date(d + 'T00:00:00').toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long' });
 
 // Kalender van WEKEN weken (maandag tot zondag), de huidige week onderaan. verschuiving = aantal blokken terug.
@@ -79,39 +81,46 @@ export function koppelKalender(box, sessies, opties, opDag) {
 // Patiënt: een dag aanduiden
 // ===================================================================================
 
-// Geeft true terug als bewaard. programmas = actieve programma's van de patiënt.
+// Geeft de ingave terug (nog niet bewaard: dat doet patienten.js via de wachtrij), of null bij annuleren.
+// programmas = actieve programma's van de patiënt.
 export async function dagAanduiden(patientId, datum, bestaand, programmas, deel = 'knie') {
-  if (!navigator.onLine) { ctx.melding('Geen internet: probeer het straks opnieuw.'); return false; }
+  // Niets vooraf ingevuld: de patiënt kiest bewust. Na het oefenen is een pijnscore verplicht (nodig voor het verkeerslicht).
   const velden = [
-    { naam: 'gedaan', label: 'Heb je geoefend?', soort: 'keuze', waarde: bestaand?.gedaan || 'alles',
+    { naam: 'gedaan', label: 'Heb je geoefend?', soort: 'knoppen', verplicht: true, waarde: bestaand?.gedaan,
       opties: [{ waarde: 'alles', label: 'Ja, alles gedaan' }, { waarde: 'deel', label: 'Ja, een deel' }, { waarde: 'niet', label: 'Nee, niet geoefend' }] }
   ];
   if (programmas.length > 1) velden.push({ naam: 'programma', label: 'Welk programma?', soort: 'keuze',
     waarde: bestaand?.programma_id || programmas[0].id, opties: programmas.map(g => ({ waarde: g.id, label: g.titel })) });
+  const knoppen = lijst => Object.entries(lijst).map(([waarde, label]) => ({ waarde, label }));
   velden.push(
-    { naam: 'pijn', label: 'Pijn tijdens de oefeningen (0 = geen, 10 = ergst denkbaar)', soort: 'keuze', waarde: bestaand?.pijn != null ? String(bestaand.pijn) : '',
-      opties: [{ waarde: '', label: '—' }, ...Array.from({ length: 11 }, (_, i) => ({ waarde: String(i), label: `${i}` }))] },
-    { naam: 'zwelling', label: 'Zwelling na het oefenen', soort: 'keuze', waarde: bestaand?.zwelling || '',
-      opties: [{ waarde: '', label: '—' }, ...Object.entries(ZWELLING).map(([w, l]) => ({ waarde: w, label: l }))] },
-    { naam: 'stijfheid', label: `Hoe soepel is je ${deel}? (strekken en plooien)`, soort: 'keuze', waarde: bestaand?.stijfheid || '',
-      opties: [{ waarde: '', label: '—' }, ...Object.entries(STIJFHEID).map(([w, l]) => ({ waarde: w, label: l }))] },
+    { naam: 'pijn', label: PIJNVRAAG, soort: 'knoppen', smal: true, verplicht: true, waarde: bestaand?.pijn,
+      opties: Array.from({ length: 11 }, (_, i) => ({ waarde: String(i), label: String(i) })), hulp: '0 = geen pijn, 10 = de ergste pijn die je je kan voorstellen' },
+    { naam: 'zwelling', label: 'Zwelling (optioneel)', soort: 'knoppen', waarde: bestaand?.zwelling, opties: knoppen(ZWELLING) },
+    { naam: 'stijfheid', label: `Hoe soepel is je ${deel}? (optioneel)`, soort: 'knoppen', waarde: bestaand?.stijfheid, opties: knoppen(STIJFHEID) },
     { naam: 'goed', label: 'Wat ging goed? (optioneel)', soort: 'tekstvak', rijen: 2, waarde: bestaand?.goed || '' },
     { naam: 'moeilijk', label: 'Wat was moeilijk of kan beter? (optioneel)', soort: 'tekstvak', rijen: 2, waarde: bestaand?.moeilijk || '' }
   );
-  const r = await ctx.dialoog({ titel: datumLang(datum).replace(/^./, c => c.toUpperCase()), okTekst: 'Bewaren', velden });
-  if (!r) return false;
-  try {
-    await bron.bewaarSessie({
-      patient_id: patientId, datum, gedaan: r.gedaan,
-      programma_id: r.programma || programmas[0]?.id || null,
-      pijn: r.pijn === '' ? null : Number(r.pijn), zwelling: r.zwelling, stijfheid: r.stijfheid, goed: r.goed.slice(0, 500), moeilijk: r.moeilijk.slice(0, 500)
-    });
-    const pijn = r.pijn === '' ? null : Number(r.pijn);
-    const zorg = (pijn != null && pijn > GRENZEN.pijnGroenMax) || r.zwelling === 'meer' || r.stijfheid === 'stijver';
-    ctx.melding(zorg ? `Bedankt. Je kinesitherapeut ziet hoe je ${deel} reageert en houdt er rekening mee.`
-      : r.gedaan === 'niet' ? 'Bewaard. Bedankt om het aan te duiden.' : 'Goed gedaan! Bewaard.');
-    return true;
-  } catch (e) { ctx.melding(e.message || 'Bewaren lukte niet.'); return false; }
+  // Niet geoefend: pijn mag, maar hoeft niet (niet oefenen door pijn is wel nuttig om te weten)
+  const bijWijziging = form => {
+    const niet = form.elements.gedaan.value === 'niet';
+    form.querySelector('[data-veld="pijn"] legend').textContent = niet ? 'Hoeveel pijn had je die dag? (optioneel)' : PIJNVRAAG;
+    form.elements.pijn.forEach(el => { el.required = !niet; });
+  };
+  const r = await ctx.dialoog({ titel: datumLang(datum).replace(/^./, c => c.toUpperCase()), okTekst: 'Bewaren', velden, bijWijziging });
+  if (!r) return null;
+  return {
+    patient_id: patientId, datum, gedaan: r.gedaan,
+    programma_id: r.programma || programmas[0]?.id || null,
+    pijn: r.pijn === '' ? null : Number(r.pijn), zwelling: r.zwelling, stijfheid: r.stijfheid, goed: r.goed.slice(0, 500), moeilijk: r.moeilijk.slice(0, 500)
+  };
+}
+
+// Bevestiging na het bewaren. Zolang het niet verstuurd is, niet beloven dat de kinesitherapeut het ziet.
+export function bedankTekst(v, deel, verstuurd) {
+  if (!verstuurd) return 'Bewaard op dit toestel. Nog niet verstuurd.';
+  const zorg = (v.pijn != null && v.pijn > GRENZEN.pijnGroenMax) || v.zwelling === 'meer' || v.stijfheid === 'stijver';
+  return zorg ? `Bedankt. Je kinesitherapeut ziet hoe je ${deel} reageert en houdt er rekening mee.`
+    : v.gedaan === 'niet' ? 'Bewaard. Bedankt om het aan te duiden.' : 'Goed gedaan! Bewaard.';
 }
 
 // ===================================================================================

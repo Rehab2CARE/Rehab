@@ -91,7 +91,8 @@ def main():
         expect(page.locator('.viewer img')).to_be_visible()
         print('  ✓ structuur en afbeelding opgehaald uit opslag')
         page.goto(BASIS + '#/k0/k1/k2')
-        page.click('#beheer')
+        if page.get_attribute('#beheer', 'aria-pressed') != 'true':  # net na aanmelden staat Beheer al aan
+            page.click('#beheer')
         page.click('#nieuwe-tekst')
         page.fill('#dialoog [name=titel]', 'Squat'); page.fill('#dialoog [name=tekst]', 'Diep')
         page.click('#dialoog-ok')

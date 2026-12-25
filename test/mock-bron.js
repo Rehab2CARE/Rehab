@@ -18,6 +18,7 @@ function team(s) {
   if (!['therapeut', 'beheerder'].includes(mijnRol(s))) throw new BronFout('Je hebt hiervoor geen toestemming.');
 }
 
+export const contact = () => ({ naam: 'Filip', email: 'contact@test.be' });
 export const isIngesteld = () => true;
 
 export async function start() {
@@ -421,6 +422,11 @@ export async function sessiesVan(pid) {
   return (s.sessies || []).filter(x => x.patient_id === pid).sort((a, b) => String(b.datum).localeCompare(String(a.datum)) || String(b.aangemaakt).localeCompare(String(a.aangemaakt)))
     .map(x => ({ ...x, programma: (() => { const g = (s.programmas || []).find(y => y.id === x.programma_id); return g ? { titel: g.titel } : null; })() }));
 }
+export async function sessiesSinds(datum) {
+  const s = server(); team(s);
+  if (localStorage.getItem('mock-signaalfout') === '1') throw new BronFout('Er liep iets mis.');
+  return (s.sessies || []).filter(x => x.datum >= datum).map(x => ({ ...x }));
+}
 export async function mijnSessies() {
   const s = server(); const u = sessie(); if (!u) throw new BronFout('Je hebt hiervoor geen toestemming.');
   return (s.sessies || []).filter(x => x.patient_id === u.user.id).sort((a, b) => String(b.datum).localeCompare(String(a.datum)));
@@ -428,6 +434,7 @@ export async function mijnSessies() {
 export async function bewaarSessie(v) {
   const s = server(); const u = sessie();
   if (!u || (mijnRol(s) === 'patient' && v.patient_id !== u.user.id)) throw new BronFout('Je hebt hiervoor geen toestemming.');
+  if (v.programma_id && !(s.programmas || []).some(g => g.id === v.programma_id)) throw new BronFout('Je hebt hiervoor geen toestemming.'); // zoals de RLS
   s.sessies = s.sessies || [];
   const bestaand = s.sessies.find(x => x.patient_id === v.patient_id && x.datum === v.datum);
   if (bestaand) { Object.assign(bestaand, v); schrijfServer(s); return { ...bestaand }; }

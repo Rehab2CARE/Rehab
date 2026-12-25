@@ -201,7 +201,44 @@ function nieuweVolgorde(lijst, i, j) {
 
 // ---------- Dialogen ----------
 
-function dialoog({ titel, velden, okTekst = 'OK', gevaar = false }) {
+// Keuze met grote knoppen (radio's), voor soort: 'knoppen'. Een niet-verplichte keuze kan je wissen door ze nog eens aan te tikken.
+function keuzeKnoppen(v) {
+  const vak = document.createElement('fieldset');
+  vak.className = 'keuzeknoppen' + (v.smal ? ' keuzeknoppen-smal' : '');
+  vak.dataset.veld = v.naam;
+  const kop = document.createElement('legend');
+  kop.textContent = v.label;
+  vak.appendChild(kop);
+  let vorige = null;
+  (v.opties || []).forEach(o => {
+    const label = document.createElement('label');
+    label.className = 'keuzeknop';
+    const el = document.createElement('input');
+    el.type = 'radio'; el.name = v.naam; el.value = o.waarde;
+    el.required = !!v.verplicht;
+    if (v.waarde != null && v.waarde !== '' && String(v.waarde) === String(o.waarde)) { el.checked = true; vorige = el; }
+    el.addEventListener('click', () => {
+      if (vorige === el && !el.required) {
+        el.checked = false; vorige = null;
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      } else vorige = el;
+    });
+    const tekst = document.createElement('span');
+    tekst.textContent = o.label;
+    label.append(el, tekst);
+    vak.appendChild(label);
+  });
+  if (v.hulp) {
+    const h = document.createElement('p');
+    h.className = 'hulp';
+    h.textContent = v.hulp;
+    vak.appendChild(h);
+  }
+  return vak;
+}
+
+// bijWijziging(formulier): optioneel, bij het openen en na elke keuze (bv. om een veld verplicht te maken)
+function dialoog({ titel, velden, okTekst = 'OK', gevaar = false, bijWijziging = null }) {
   const dlg = $('#dialoog');
   $('#dialoog-titel').textContent = titel;
   const ok = $('#dialoog-ok');
@@ -218,6 +255,7 @@ function dialoog({ titel, velden, okTekst = 'OK', gevaar = false }) {
       box.appendChild(p);
       return;
     }
+    if (v.soort === 'knoppen') { box.appendChild(keuzeKnoppen(v)); return; }
     const label = document.createElement('label');
     label.textContent = v.label;
     const el = document.createElement(v.soort === 'tekstvak' ? 'textarea' : v.soort === 'keuze' ? 'select' : 'input');
@@ -251,10 +289,15 @@ function dialoog({ titel, velden, okTekst = 'OK', gevaar = false }) {
     dlg.onclose = () => {
       if (dlg.returnValue !== 'ok') return resolve(null);
       const uit = {};
-      box.querySelectorAll('[name]').forEach(el => { uit[el.name] = el.value.trim(); });
+      box.querySelectorAll('[name]').forEach(el => {
+        if (el.type === 'radio') { if (el.checked) uit[el.name] = el.value; else uit[el.name] ??= ''; }
+        else uit[el.name] = el.value.trim();
+      });
       resolve(uit);
     };
     dlg.returnValue = '';
+    box.onchange = bijWijziging ? () => bijWijziging($('#dialoog-form')) : null;
+    bijWijziging?.($('#dialoog-form'));
     dlg.showModal();
     const eerste = box.querySelector('input, textarea, select');
     if (eerste) setTimeout(() => eerste.focus(), 50);

@@ -5,10 +5,11 @@
 //
 // Grenswaarden: hier aanpassen (klinische inhoud, te valideren door de kinesitherapeut).
 export const GRENZEN = {
-  pijnGroenMax: 2,  // pijn 0–2/10: groen
-  pijnRoodMin: 5,   // pijn 5/10 of meer: rood (3–4 = oranje)
+  pijnGroenMax: 3,  // pijn 0–3/10: groen
+  pijnRoodMin: 6,   // pijn 6/10 of meer: rood (4–5 = oranje)
   venster: 2,       // ingaven die hoogstens zoveel dagen uit elkaar liggen, tellen als "blijft hangen"
-  recent: 3         // het verkeerslicht bovenaan tonen als de laatste feedback hoogstens zoveel dagen oud is
+  recent: 3,        // het verkeerslicht bovenaan tonen als de laatste feedback hoogstens zoveel dagen oud is
+  team: 14          // de therapeut ziet een signaal langer in de patiëntenlijst, tot er nieuwe feedback is
 };
 
 export const LICHT = {
@@ -59,21 +60,21 @@ export function kleuren(sessies) {
 }
 
 // Laatste kleur (als die recent genoeg is), voor het verkeerslicht bovenaan.
-export function huidigLicht(sessies, vandaag) {
+export function huidigLicht(sessies, vandaag, venster = GRENZEN.recent) {
   const k = kleuren(sessies);
   const laatste = [...k.keys()].sort().pop();
-  if (!laatste || dagenTussen(laatste, vandaag) > GRENZEN.recent) return null;
+  if (!laatste || dagenTussen(laatste, vandaag) > venster) return null;
   return { datum: laatste, ...k.get(laatste) };
 }
 
 // Teksten voor de patiënt: beschrijvend, zonder behandeladvies.
-export function patientTekst(kleur, deel = 'knie') {
+export function patientTekst(kleur, deel = 'knie', contact = 'je kinesitherapeut') {
   const je = `je ${deel}`;
   const Je = `Je ${deel}`;
   return {
     groen: { titel: `${Je} verdraagt de oefeningen goed`, uitleg: `Weinig of geen pijn (0–${GRENZEN.pijnGroenMax}/10), geen extra zwelling en niet stijver.` },
     oranje: { titel: `${Je} geeft een licht signaal`, uitleg: `Wat meer pijn (${GRENZEN.pijnGroenMax + 1}–${GRENZEN.pijnRoodMin - 1}/10), wat meer zwelling, of ${je} is stijver. Kijk morgen opnieuw hoe ${je} reageert. Je kinesitherapeut leest mee.` },
-    rood: { titel: `${Je} krijgt te veel belasting`, uitleg: `Veel pijn (${GRENZEN.pijnRoodMin}/10 of meer), of pijn, zwelling of stijfheid die blijft hangen of toeneemt. Neem contact op met je kinesitherapeut.` }
+    rood: { titel: `${Je} krijgt te veel belasting`, uitleg: `Veel pijn (${GRENZEN.pijnRoodMin}/10 of meer), of pijn, zwelling of stijfheid die blijft hangen of toeneemt. Neem contact op met ${contact}.` }
   }[kleur];
 }
 
