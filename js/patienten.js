@@ -16,7 +16,7 @@ import { gekozenFiches, leegSelectie, bijSelectieWijziging } from './delen.js';
 import { toonPatientResultaten } from './testen.js';
 import { koppelKalender, dagAanduiden, bedankTekst, vandaag as vandaagLokaal, dagenGeleden, datumKort } from './sessies.js';
 import { WACHTRIJ_SLEUTEL, laadWachtrij, zetInWachtrij, nietVerstuurd, samenvoegen, metWachtrij, verstuurWachtrij } from './wachtrij.js';
-import { huidigLicht, patientTekst, redenenPatient, LICHT, GRENZEN } from './verkeerslicht.js';
+import { huidigLicht, ongezien, patientTekst, redenenPatient, LICHT, GRENZEN, DRINGEND } from './verkeerslicht.js';
 import { laadSchemas, huidigBlok, hoortBij, patientSectie, patientOefening, thuisKaarten } from './schemas.js';
 
 let ctx = null;          // hulpmiddelen uit app.js (zie initPatienten)
@@ -116,18 +116,19 @@ const naamVan = p => p.naam ? `${p.naam} (${p.code})` : p.code;
 // Therapeut
 // ===================================================================================
 
-// Signalen: per patiënt de kleur van de laatste feedback, enkel als die oranje of rood is.
-// Ruimer ophalen dan GRENZEN.team, zodat "blijft hangen" en "pijn stijgt" ook aan de rand van de periode kloppen.
+// Signalen: per patiënt het ergste oranje of rode signaal dat het team nog niet gezien heeft (rood gaat voor).
+// Betere feedback nadien haalt een signaal niet weg: enkel "Gezien" bij de oefensessies doet dat.
+// Een week ruimer ophalen dan GRENZEN.terugkijk, zodat "blijft hangen" en "pijn stijgt" ook aan de rand van de periode kloppen.
 async function haalSignalen() {
   const perPatient = new Map();
-  for (const s of await bron.sessiesSinds(dagenGeleden(GRENZEN.team + 7))) {
+  for (const s of await bron.sessiesSinds(dagenGeleden(GRENZEN.terugkijk + 7))) {
     if (!perPatient.has(s.patient_id)) perPatient.set(s.patient_id, []);
     perPatient.get(s.patient_id).push(s);
   }
   const uit = new Map();
   for (const [pid, lijst] of perPatient) {
-    const l = huidigLicht(lijst, vandaagLokaal(), GRENZEN.team);
-    if (l && l.kleur !== 'groen') uit.set(pid, l);
+    const nieuw = ongezien(lijst).filter(l => l.datum >= dagenGeleden(GRENZEN.terugkijk));
+    if (nieuw.length) uit.set(pid, nieuw.find(l => l.kleur === 'rood') || nieuw[0]);
   }
   return uit;
 }
@@ -208,7 +209,7 @@ async function lijst(thuis) {
     </div>
     ${signalen ? '' : '<p class="signaal" id="signalen-fout">De signalen konden niet geladen worden. Open een patiënt om de oefensessies na te kijken.</p>'}
     ${metSignaal.length ? `<h2 class="lijst-kop">Signalen (${metSignaal.length})</h2>
-      <p class="hulp">Laatste feedback van de patiënt is oranje of rood (hoogstens ${GRENZEN.team} dagen oud).</p>
+      <p class="hulp">Oranje of rode feedback die nog niemand van het team gezien heeft. Open de patiënt en tik op <b>Gezien</b>.</p>
       <ul class="lijst lijst-signalen">${metSignaal.map(rij).join('')}</ul>
       ${andere.length ? '<h2 class="lijst-kop">Andere patiënten</h2>' : ''}` : ''}
     ${andere.length ? `<ul class="lijst">${andere.map(rij).join('')}</ul>` : ''}
@@ -261,6 +262,7 @@ async function patientScherm(pid, thuis) {
   inhoud.innerHTML = `
     <h1>${esc(p.naam || p.code)}</h1>
     <p class="ondertitel">Code ${esc(p.code)}</p>
+    <div id="therapeut-vak"></div>
     <div class="beheer-balk">
       <button class="knop knop-plat" id="wijzig-naam">Naam wijzigen</button>
       <button class="knop knop-plat" id="nieuwe-code">Nieuwe toegangscode</button>
@@ -285,6 +287,7 @@ async function patientScherm(pid, thuis) {
     </section>
     <section class="strook" id="strook-sessies" hidden><div id="sessies-vak"><p class="ondertitel">Oefensessies laden…</p></div></section>`;
 
+  toonTherapeutVan(pid);
   if (ctx.opvolgingVoor) ctx.opvolgingVoor($('#opvolging'), p, () => patientScherm(pid, thuis));
   else $('#opvolging').innerHTML = '';
 
@@ -352,6 +355,24 @@ async function patientScherm(pid, thuis) {
       ctx.melding('Patiënt verwijderd.');
       location.hash = '#/patienten';
     } catch (e) { ctx.melding(e.message); }
+  });
+}
+
+// Wie volgt deze patiënt op? Die naam leest de patiënt bij een rood licht.
+async function toonTherapeutVan(pid) {
+  const { esc } = ctx;
+  const vak = $('#therapeut-vak');
+  let wie, team;
+  try { [wie, team] = await Promise.all([bron.therapeutVan(pid), bron.teamNamen()]); }
+  catch { vak.innerHTML = '<p class="hulp">Wie deze patiënt opvolgt, kon niet geladen worden (staat 022_signalen_en_therapeut.sql in Supabase?).</p>'; return; }
+  const t = team.find(x => x.id === wie);
+  const ik = !!t && t.id === ctx.profielId();
+  vak.innerHTML = `<p>Volgt op: <b>${t ? esc(t.weergavenaam || t.naam) : 'nog niemand'}</b>${ik ? ' (jij)' : ''}
+    ${ik ? '' : '<button type="button" class="knop knop-plat klein" id="overnemen">Ik volg deze patiënt op</button>'}</p>
+    ${t && !t.weergavenaam ? `<p class="hulp">De patiënt leest bij een rood licht "je kinesitherapeut". ${ik ? 'Stel je naam in via Instellingen → Naam voor patiënten.' : ''}</p>` : ''}`;
+  vak.querySelector('#overnemen')?.addEventListener('click', async () => {
+    try { await bron.wijzigPatient(pid, { therapeut_id: ctx.profielId() }); if (vak.isConnected) await toonTherapeutVan(pid); }
+    catch (e) { ctx.melding(e.message); }
   });
 }
 
@@ -526,6 +547,7 @@ let programmas = [];
 let opvolging = [];  // per actief traject: fase, titel, doel, criteria, zichtbaar (enkel patiëntteksten)
 let resultaten = []; // testresultaten (enkel als zichtbaar), uit mijn_testresultaten()
 let sessies = [];    // eigen oefenkalender (een ingave per dag)
+let therapeut = '';  // naam van de eigen therapeut ('' = niet ingesteld)
 let schemas = [];    // oefenschema's (data/schema-*.json) die met de weken na de operatie meegaan
 const kalOpties = { verschuiving: 0, klikbaar: true };
 
@@ -543,6 +565,7 @@ export async function startPatient() {
   opvolging = (await db.get('mijnOpvolging')) || [];
   resultaten = (await db.get('mijnTestresultaten')) || [];
   sessies = (await db.get('mijnSessies')) || [];
+  therapeut = (await db.get('mijnTherapeut')) || '';
   await laadWachtrij();
   schemas = await laadSchemas();
   window.addEventListener('hashchange', () => { toonPatient(); window.scrollTo(0, 0); });
@@ -579,7 +602,7 @@ const wachtMelding = () => {
 };
 
 // Alle persoonlijke gegevens van de patiënt op dit toestel (de fiches zelf zijn niet persoonlijk)
-const PATIENT_SLEUTELS = ['mijnProgrammas', 'mijnOpvolging', 'mijnTestresultaten', 'mijnSessies', 'mijnEigenaar', WACHTRIJ_SLEUTEL];
+const PATIENT_SLEUTELS = ['mijnProgrammas', 'mijnOpvolging', 'mijnTestresultaten', 'mijnSessies', 'mijnTherapeut', 'mijnEigenaar', WACHTRIJ_SLEUTEL];
 async function wisPatientKopie() {
   for (const s of PATIENT_SLEUTELS) await db.del(s);
   await laadWachtrij();
@@ -600,6 +623,7 @@ async function werkPatientBij() {
       sessies = vers;
       await db.put('mijnSessies', sessies);
     } catch { /* nog geen oefensessies in de databank */ }
+    try { therapeut = await bron.mijnTherapeut(); await db.put('mijnTherapeut', therapeut); } catch { /* nog niet in de databank (022) */ }
     // Bestanden van de fiches lokaal bewaren, zodat het programma ook zonder internet werkt
     const nodig = new Set();
     for (const g of nieuw) for (const it of g.programma_items || []) {
@@ -697,7 +721,7 @@ function toonMijnProgramma(pagina = null) {
   const deel = opvolging.some(o => /enkel/i.test(o.protocol || '')) && !opvolging.some(o => /vkb|knie|kruisband|menisc/i.test(o.protocol || '')) ? 'enkel' : 'knie';
   const dagen = metWachtrij(sessies); // ook wat nog niet verstuurd is
   const licht = huidigLicht(dagen, vandaagLokaal());
-  const lichtTekst = licht && patientTekst(licht.kleur, deel, bron.contact().naam);
+  const lichtTekst = licht && patientTekst(licht.kleur, deel, therapeut || 'je kinesitherapeut');
   const heeftResultaten = resultaten.some(r => (r.tests || []).length);
   const blokken = mijnSchemaBlokken();
   const beschikbaar = { vooruitgang: opvolging.length > 0, resultaten: heeftResultaten, oefenen: zichtbaar.length > 0 || blokken.length > 0, kalender: zichtbaar.length > 0 };
@@ -795,7 +819,7 @@ function toonMijnProgramma(pagina = null) {
   if (pagina === 'kalender') {
     inhoud.innerHTML = `
       <h1>${PAGINAS.kalender}</h1>
-      <p class="ondertitel">Tik op een dag om aan te duiden of je geoefend hebt, en vertel kort hoe het ging. Je kinesitherapeut leest mee.</p>
+      <p class="ondertitel">Tik op een dag om aan te duiden of je geoefend hebt, en vertel kort hoe het ging. Je kinesitherapeut leest mee, maar niet meteen. ${DRINGEND}</p>
       ${wachtMelding()}
       ${licht ? lichtBlok(licht, lichtTekst, esc) : `<p class="hulp vl-leeg">Vul na het oefenen je pijn, zwelling en stijfheid in. Dan zie je hier met een kleur hoe je ${deel} reageert: groen, oranje of rood.</p>`}
       <section class="revalidatie oefenkalender">

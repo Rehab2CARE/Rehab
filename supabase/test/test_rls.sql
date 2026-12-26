@@ -110,4 +110,50 @@ begin
   assert (select count(*) from public.fiches) = 0, 'cascade wist fiches';
 end $$;
 
+-- Signalen "gezien", eigen therapeut en weergavenaam (022)
+insert into public.patienten (id, code, aangemaakt_door)
+values ('00000000-0000-0000-0000-00000000000d', 'PT-TEST', '00000000-0000-0000-0000-00000000000b');
+set role authenticated;
+select set_config('test.uid', '00000000-0000-0000-0000-00000000000b', false);
+select public.zet_weergavenaam('  Camille ');
+do $$ begin
+  assert (select therapeut_id from public.patienten) = auth.uid(), 'therapeut = wie de patiënt aanmaakte';
+  assert (select count(*) from public.team_namen()) = 2, 'team ziet de namen van het team';
+end $$;
+select set_config('test.uid', '00000000-0000-0000-0000-00000000000d', false);
+do $$ begin
+  assert public.mijn_therapeut() = 'Camille', 'patiënt leest de weergavenaam van zijn therapeut';
+  assert (select count(*) from public.team_namen()) = 0, 'patiënt ziet geen teamnamen';
+  begin
+    perform public.zet_weergavenaam('Inbraak');
+    raise exception 'FOUT: patiënt kon weergavenaam zetten';
+  exception when others then
+    if sqlerrm like 'FOUT%' then raise; end if;
+  end;
+  insert into public.oefensessies (patient_id, pijn, gezien_op) values (auth.uid(), 8, now());
+  update public.oefensessies set gezien_op = now(), gezien_door = auth.uid();
+  assert (select gezien_op is null and gezien_door is null from public.oefensessies), 'patiënt kan een signaal niet op gezien zetten';
+end $$;
+select set_config('test.uid', '00000000-0000-0000-0000-00000000000b', false);
+update public.oefensessies set gezien_op = '2000-01-01';
+do $$ begin
+  assert (select gezien_op > '2020-01-01' and gezien_door = auth.uid() from public.oefensessies), 'databank zet zelf wie en wanneer';
+end $$;
+select set_config('test.uid', '00000000-0000-0000-0000-00000000000d', false);
+insert into public.oefensessies (patient_id, pijn) values (auth.uid(), 8) on conflict (patient_id, datum) do update set pijn = excluded.pijn;
+do $$ begin assert (select gezien_op is not null from public.oefensessies), 'zelfde feedback opnieuw verstuurd: blijft gezien'; end $$;
+update public.oefensessies set gezien_op = null;
+do $$ begin assert (select gezien_op is not null from public.oefensessies), 'patiënt kan gezien niet wissen'; end $$;
+update public.oefensessies set pijn = 9;
+do $$ begin assert (select gezien_op is null from public.oefensessies), 'aangepaste feedback: opnieuw niet gezien'; end $$;
+select set_config('test.uid', '00000000-0000-0000-0000-00000000000b', false);
+update public.oefensessies set gezien_op = now();
+reset role;
+select set_config('test.uid', '', false);
+delete from auth.users where email = 'camille@test.be'; -- account van de collega gewist: niets blokkeert
+do $$ begin
+  assert (select therapeut_id is null from public.patienten), 'patiënt zonder therapeut';
+  assert (select gezien_op is not null and gezien_door is null from public.oefensessies), 'gezien blijft staan';
+end $$;
+
 select 'ALLE RLS-TESTS GESLAAGD' as resultaat;

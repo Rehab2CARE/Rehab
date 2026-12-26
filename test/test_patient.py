@@ -26,6 +26,8 @@ def main():
         s = mock_server()
         s['profielen'].append({'id': 'u-pat', 'email': mail, 'naam': 'Test', 'rol': 'patient'})
         s['wachtwoorden'][mail] = 'geheim123'
+        s['profielen'][1]['weergavenaam'] = 'Camille'  # de eigen therapeut
+        s['patienten'] = [{'id': 'u-pat', 'code': 'PT-TEST22', 'naam': 'Test', 'therapeut_id': 'u-camille'}]
         s['fiches'] = [{'id': 'f1', 'titel': 'Squat tegen de muur', 'soort': 'tekst', 'tekst': 'Zak rustig.', 'omschrijving': '', 'bestand_pad': None, 'volgorde': 0, 'bijgewerkt': '2026-11-14T08:00:00Z'}]
         s['protocollen'] = [{'id': 'pr', 'naam': 'Testprotocol knie'}]
         s['fasen'] = [{'id': f'fa{n}', 'protocol_id': 'pr', 'nummer': n, 'titel_patient': f'Titel {n}', 'doel_patient': 'Sterker worden', 'zichtbaar': {}} for n in range(1, 10)]
@@ -90,7 +92,7 @@ def main():
             expect(pp.locator('.verkeerslicht.vl-rood .vl-mail')).to_have_text('Contact opnemen via mail')
             expect(pp.locator('.verkeerslicht')).not_to_contain_text('@')
             assert pp.get_attribute('.vl-mail', 'href').startswith('mailto:contact@test.be?subject=')
-            expect(pp.locator('.verkeerslicht')).to_contain_text('Neem contact op met Filip.')
+            expect(pp.locator('.verkeerslicht')).to_contain_text('Neem contact op met Camille. Dringend? Bel')
             if len(sys.argv) > 2 and naam == 'gsm':
                 pp.locator('.verkeerslicht').screenshot(path=sys.argv[2])
             for pagina, kop in (('', 'Vandaag'), ('oefenen', 'Mijn oefeningen'), ('kalender', 'Mijn oefenkalender'), ('vooruitgang', 'Mijn vooruitgang')):
@@ -107,6 +109,11 @@ def main():
                 kleuren = pp.evaluate("""async () => { const m = await import('/js/verkeerslicht.js');
                     return Array.from({ length: 11 }, (_, pijn) => m.kleuren([{ datum: '2026-01-05', pijn }]).get('2026-01-05').kleur); }""")
                 assert kleuren == ['groen'] * 4 + ['oranje'] * 2 + ['rood'] * 5, kleuren
+                # Zwelling of stijfheid blijft oranje tot de patiënt beterschap meldt, en wordt op zich niet rood
+                reeks = pp.evaluate("""async () => { const m = await import('/js/verkeerslicht.js');
+                    const r = (veld, lijst) => [...m.kleuren(lijst.map((w, i) => ({ datum: `2026-01-0${i + 1}`, pijn: 1, [veld]: w }))).values()].map(x => x.kleur);
+                    return [r('zwelling', ['zelfde', 'meer', 'zelfde', '', 'minder', 'zelfde']), r('stijfheid', ['zelfde', 'stijver', 'zelfde', '', 'beter', 'zelfde'])]; }""")
+                assert reeks == [['groen', 'oranje', 'oranje', 'oranje', 'groen', 'groen']] * 2, reeks
             pctx.close()
             stap(f'{naam}: Vandaag, oefening, feedback, kalender en vooruitgang, zonder afgekapte tekst')
         # ---------------- Zonder internet: bewaren en later versturen ----------------
@@ -177,7 +184,7 @@ def main():
         s['patienten'] = [{'id': f'p-{n}', 'code': f'PT-TEST{i}', 'naam': n} for i, n in enumerate(namen)]
         ses = lambda n, d, pijn: {'id': f'{n}{d}', 'patient_id': f'p-{n}', 'datum': dag(d), 'gedaan': 'alles', 'pijn': pijn, 'zwelling': '', 'stijfheid': '', 'goed': '', 'moeilijk': ''}
         s['sessies'] = [ses('Groen', 0, 3), ses('Oranje', 1, 4), ses('Rood', 10, 6), ses('Hersteld', 3, 8), ses('Hersteld', 0, 1), ses('Oud', 15, 9),
-                        ses('<b>Net</b>', 14, 4), ses('<b>Net</b>', 16, 4)]  # twee keer oranje na elkaar = rood, ook op de rand van 14 dagen
+                        ses('<b>Net</b>', 14, 4), ses('<b>Net</b>', 16, 4)]  # twee keer oranje na elkaar = rood, ook als dat al even geleden is
         pctx = browser.new_context(service_workers='block', viewport={'width': 390, 'height': 844})
         pp = pctx.new_page()
         pp.on('pageerror', lambda e: fouten.append(str(e)))
@@ -189,11 +196,11 @@ def main():
         pp.fill('[name=email]', 'camille@test.be'); pp.fill('[name=wachtwoord]', 'geheim123')
         pp.click('#aanmeld-form [type=submit]')
         expect(pp.locator('.signaal-tel')).to_have_count(2)
-        assert [' '.join(x.split()) for x in pp.locator('.signaal-tel').all_text_contents()] == ['2 rood', '1 oranje']
+        assert [' '.join(x.split()) for x in pp.locator('.signaal-tel').all_text_contents()] == ['4 rood', '1 oranje']
         pp.click('.tegel-patienten .tegel-link')
-        expect(pp.locator('.lijst-signalen li')).to_have_count(3)
-        assert pp.locator('.lijst-signalen .lijst-titel').all_text_contents() == ['Rood', '<b>Net</b>', 'Oranje']
-        assert 'pijn 6/10' in pp.locator('.lijst-signalen li').first.text_content()
+        expect(pp.locator('.lijst-signalen li')).to_have_count(5)  # ook Hersteld (nadien groen) en Oud: nog niet gezien
+        assert pp.locator('.lijst-signalen .lijst-titel').all_text_contents() == ['Hersteld', 'Rood', '<b>Net</b>', 'Oud', 'Oranje']
+        assert 'pijn 8/10' in pp.locator('.lijst-signalen li').first.text_content()
         assert pp.locator('.lijst .lijst-titel').count() == len(namen), 'elke patiënt staat er precies één keer in'
         assert pp.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'patiëntenlijst scrolt horizontaal'
         if len(sys.argv) > 1:
@@ -201,7 +208,31 @@ def main():
         pp.locator('.lijst-signalen a').first.click()
         expect(pp.locator('.strook-sessies')).to_be_visible()
         stap('therapeut: signalen bovenaan, rood eerst, en één tik naar de oefensessies')
+        # Intussen past de patiënt die dag aan: dan telt "Gezien" niet. Opnieuw geladen wel.
+        expect(pp.locator('#nieuwe-signalen')).to_contain_text('pijn 8/10')
+        pas_aan = "([pijn, wanneer]) => { const s = JSON.parse(localStorage.getItem('mock-server')); Object.assign(s.sessies.find(x => x.id === 'Hersteld3'), { pijn, gewijzigd: wanneer }); localStorage.setItem('mock-server', JSON.stringify(s)); }"
+        pp.evaluate("() => { const s = JSON.parse(localStorage.getItem('mock-server')); s.sessies.forEach(x => { x.gewijzigd = '2026-01-01T00:00:00Z'; }); localStorage.setItem('mock-server', JSON.stringify(s)); }")
+        pp.reload()
+        expect(pp.locator('#nieuwe-signalen')).to_contain_text('pijn 8/10')
+        pp.evaluate(pas_aan, [9, '2026-01-02T00:00:00Z'])
+        pp.click('#signalen-gezien')
+        expect(pp.locator('#nieuwe-signalen')).to_contain_text('pijn 9/10')
+        if len(sys.argv) > 5:
+            pp.locator('#nieuwe-signalen').screenshot(path=sys.argv[5])
+        pp.click('#signalen-gezien')
+        expect(pp.locator('#nieuwe-signalen')).to_have_count(0)
+        # Opvolging overnemen
+        expect(pp.locator('#therapeut-vak')).to_contain_text('nog niemand')
+        pp.click('#overnemen')
+        expect(pp.locator('#therapeut-vak')).to_contain_text('(jij)')
+        pp.goto(BASIS + '#/instellingen')
+        pp.click('#weergavenaam'); pp.fill('#dialoog [name=naam]', 'Camille'); pp.click('#dialoog-ok')
+        pp.wait_for_function("JSON.parse(localStorage.getItem('mock-server')).profielen.some(p => p.weergavenaam === 'Camille')")
+        pp.goto(BASIS + '#/patienten')
+        expect(pp.locator('.lijst-signalen li')).to_have_count(4)
+        stap('therapeut: signaal weg na "Gezien", niet als de patiënt intussen iets aanpaste; opvolging overnemen')
         pp.evaluate("localStorage.setItem('mock-signaalfout', '1')")
+        pp.reload()
         pp.goto(BASIS + '#/patienten')
         expect(pp.locator('#signalen-fout')).to_be_visible()
         assert pp.locator('.lijst .lijst-titel').count() == len(namen)

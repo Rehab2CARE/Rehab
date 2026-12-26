@@ -199,6 +199,8 @@ tegel open stond, zodat je na bv. een testmoment op dezelfde plek terugkomt.
 ### Eenmalig instellen in Supabase
 - **SQL Editor**: plak `supabase/migraties/013_oefensessies.sql` en klik **Run**.
 - Doe hetzelfde met `supabase/migraties/021_pijnregel.sql` (zet de pijnregel van een al aangepast oefenschema gelijk).
+- Doe hetzelfde met `supabase/migraties/022_signalen_en_therapeut.sql` (signalen "Gezien" en de eigen therapeut).
+  Doe dit **voor** je versie 57 van de app online zet.
 
 ### Hoe het werkt
 - De patiënt tikt op het startscherm op **Vandaag aanduiden**. In **Mijn oefenkalender** (5 weken, terug te bladeren)
@@ -213,13 +215,17 @@ tegel open stond, zodat je na bv. een testmoment op dezelfde plek terugkomt.
   zodra hij internet heeft **en de app open staat**. Tot dan zie jij die feedback (en een signaal) niet.
   Afmelden met onverstuurde feedback kan enkel na een waarschuwing, want dan gaat ze verloren.
 - **Verkeerslicht:** pijn 0–3/10 is groen, 4–5 is oranje, vanaf 6 rood. Meer zwelling of stijver is minstens oranje.
+  Dat blijft oranje tot de patiënt beterschap meldt ("minder" of "geen" zwelling, "soepeler"). "Zoals de vorige keer" of niets invullen volstaat niet.
   Twee keer na elkaar oranje (binnen 2 dagen) of pijn die blijft stijgen, wordt ook rood.
-- **Signalen in de patiëntenlijst:** patiënten met een oranje of rood licht staan bovenaan **Patiënten** (rood eerst), met de
-  datum en de reden. Tik erop en je ziet meteen de oefensessies. Op het startscherm (in Beheer) toont de tegel Patiënten het aantal.
-  Een signaal blijft staan tot de patiënt nieuwe, groene feedback geeft, hoogstens 14 dagen. Je krijgt geen melding: open de app
-  om de signalen te zien.
-- **Contact bij rood:** de patiënt leest "Neem contact op met Filip" (`CONTACT_NAAM` in `js/config.js`). Er is geen mailknop:
-  `CONTACT_EMAIL` is bewust leeg, want dat bestand is openbaar en een mailadres daarin kan spam opleveren.
+- **Signalen in de patiëntenlijst:** patiënten met een oranje of rood signaal dat nog niemand gezien heeft, staan bovenaan
+  **Patiënten** (rood eerst), met de datum en de reden. Tik erop en je ziet meteen de oefensessies. Op het startscherm (in Beheer)
+  toont de tegel Patiënten het aantal. Een signaal blijft staan tot iemand van het team bij de oefensessies op **Gezien** tikt
+  (de app kijkt 90 dagen terug), ook als de patiënt nadien groene feedback geeft. Past de patiënt die dag nog aan, dan komt het terug.
+  Je krijgt geen melding: open de app om de signalen te zien. De patiënt leest dat je niet meteen meeleest en dat hij bij iets dringends moet bellen.
+- **Contact bij rood:** de patiënt leest "Neem contact op met" en de naam van zijn eigen therapeut. Dat is wie de patiënt aanmaakte;
+  een collega neemt over met **Ik volg deze patiënt op** bij de patiënt. Elke therapeut stelt zijn naam één keer in via
+  **Instellingen → Naam voor patiënten**. Zonder naam staat er "je kinesitherapeut".
+  Er is geen mailknop: `CONTACT_EMAIL` in `js/config.js` is bewust leeg, want dat bestand is openbaar.
 - De grenzen staan bovenaan `js/verkeerslicht.js`; de pijnregel in het oefenschema ("hoogstens 3 op 10") hoort daarbij.
 - Dit zijn gezondheidsgegevens die de patiënt zelf ingeeft: voor echte patiënten hoort dit bij het GDPR-advies.
 

@@ -1483,6 +1483,7 @@ async function toonInstellingen() {
         Laatst bijgewerkt: ${laatsteSync ? new Date(laatsteSync).toLocaleString('nl-BE') : 'nog nooit'}.</p>
       <div class="knoppen">
         <button class="knop knop-hoofd" id="sync-nu">Nu bijwerken</button>
+        <button class="knop knop-plat" id="weergavenaam">Naam voor patiënten</button>
         <button class="knop knop-plat" id="wachtwoord">Wachtwoord wijzigen</button>
         <button class="knop knop-plat" id="afmelden">Afmelden</button>
       </div>
@@ -1628,6 +1629,16 @@ function koppelInstellingenGedeeld() {
       melding(r.mislukt ? `Bijgewerkt, maar ${r.mislukt} fiches lukten niet.` : 'Alles is bijgewerkt.');
       toon();
     } catch (e) { melding(e.message || 'Bijwerken lukte niet.'); }
+  });
+  $('#weergavenaam').addEventListener('click', async () => {
+    try {
+      const ik = (await bron.teamNamen()).find(x => x.id === profiel.id);
+      const r = await dialoog({ titel: 'Naam voor patiënten', okTekst: 'Bewaren', velden: [{ naam: 'naam', label: 'Je naam', waarde: ik?.weergavenaam || '',
+        hulp: 'Bij een rood licht lezen je patiënten "Neem contact op met …". Laat je dit leeg, dan staat er "je kinesitherapeut".' }] });
+      if (!r) return;
+      await bron.zetWeergavenaam(r.naam);
+      melding('Bewaard.');
+    } catch (e) { melding(e.message || 'Bewaren lukte niet.'); }
   });
   $('#wachtwoord').addEventListener('click', () => vraagNieuwWachtwoord('wijzig'));
   $('#afmelden').addEventListener('click', async () => {
