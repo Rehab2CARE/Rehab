@@ -261,7 +261,7 @@ export async function protocollen() {
     ...p,
     protocol_fasen: (s.fasen || []).filter(f => f.protocol_id === p.id).map(f => ({
       ...f,
-      protocol_criteria: (s.criteria || []).filter(c => c.fase_id === f.id).map(c => ({ id: c.id, patient_concept: c.patient_concept })),
+      protocol_criteria: (s.criteria || []).filter(c => c.fase_id === f.id).map(c => ({ id: c.id, patient_concept: c.patient_concept, soort: c.soort || 'doel' })),
       fase_oefeningen: (s.fase_oef || []).filter(o => o.fase_id === f.id).map(o => ({ id: o.id }))
     }))
   }));
@@ -271,7 +271,7 @@ export async function protocolFase(pid, nummer) {
   const f = (s.fasen || []).find(x => x.protocol_id === pid && x.nummer === Number(nummer));
   if (!f) throw new BronFout('niet gevonden');
   const p = s.protocollen.find(x => x.id === pid);
-  return { ...f, protocol: { id: p.id, naam: p.naam, knoop_id: p.knoop_id || null },
+  return { ...f, protocol: { id: p.id, naam: p.naam, knoop_id: p.knoop_id || null, instellingen: p.instellingen || {} },
     protocol_criteria: (s.criteria || []).filter(c => c.fase_id === f.id).map(c => ({ ...c })),
     fase_oefeningen: (s.fase_oef || []).filter(o => o.fase_id === f.id).map(o => ({ ...o, fiche: (() => { const x = s.fiches.find(y => y.id === o.fiche_id); return x ? { id: x.id, titel: x.titel } : null; })() })) };
 }
@@ -312,6 +312,7 @@ export async function mijnOpvolging() {
   if (!u) throw new BronFout('Je hebt hiervoor geen toestemming.');
   return (s.trajecten || []).filter(t => t.patient_id === u.user.id && t.actief).map(t => {
     const f = s.fasen.find(x => x.protocol_id === t.protocol_id && x.nummer === t.huidige_fase);
+    const p = s.protocollen.find(x => x.id === t.protocol_id);
     const std = f.zichtbaar || {};
     const z = {};
     ['oefeningen', 'doel', 'criteria', 'testresultaten'].forEach(k => { z[k] = t.zichtbaar?.[k] ?? std[k] ?? true; });
@@ -321,11 +322,22 @@ export async function mijnOpvolging() {
       week: t.startdatum ? Math.floor((Date.now() - new Date(t.startdatum + 'T00:00:00').getTime()) / (7 * 864e5)) : null,
       aantal_fasen: s.fasen.filter(x => x.protocol_id === t.protocol_id).length, zichtbaar: z,
       titel: z.doel ? f.titel_patient : null, doel: z.doel ? f.doel_patient : null,
+      op_weg_naar: !!p.instellingen?.op_weg_naar,
+      stappen: z.doel ? s.fasen.filter(x => x.protocol_id === t.protocol_id).sort((a, b) => a.nummer - b.nummer).map(x => {
+        const extra = p.instellingen?.verschuivingen?.[t.ingreep || 'Geen']?.[x.nummer - 1] || 0;
+        const d = t.startdatum && x.ondergrens_weken != null ? new Date(new Date(t.startdatum + 'T12:00:00Z').getTime() + (x.ondergrens_weken + extra) * 7 * 864e5) : null;
+        return { nummer: x.nummer, titel: x.titel_patient, wacht: x.wacht_patient || '', vanaf: d ? d.toISOString().slice(0, 10) : null };
+      }) : null,
       ...(() => {
         if (!z.criteria) return { criteria: null, voldaan: null, totaal: null };
         const st = cid => (s.criterium_status || []).find(x => x.traject_id === t.id && x.criterium_id === cid)?.status || '';
         const lijst = s.criteria.filter(c => c.fase_id === f.id && c.patient_tekst && st(c.id) !== 'nvt').sort((a, b) => a.volgorde - b.volgorde);
-        return { criteria: lijst.map(c => ({ tekst: c.patient_tekst, voldaan: st(c.id) === 'voldaan' })), voldaan: lijst.filter(c => st(c.id) === 'voldaan').length, totaal: lijst.length };
+        const telt = lijst.filter(c => (c.soort || 'doel') === 'doel');
+        // waarde_mock: de databank berekent dit uit de laatste meting (criterium_waarde in SQL 023)
+        const cijfer = c => c.doel_soort && c.doel_waarde != null
+          ? { doel: c.doel_waarde, doel_soort: c.doel_soort, eenheid: c.eenheid_mock || '', lager_beter: !!c.lager_beter_mock, waarde: z.testresultaten ? c.waarde_mock ?? null : null } : {};
+        return { criteria: lijst.map(c => ({ tekst: c.patient_tekst, voldaan: st(c.id) === 'voldaan', thema: c.thema || '', soort: c.soort || 'doel', ...cijfer(c) })),
+          voldaan: telt.filter(c => st(c.id) === 'voldaan').length, totaal: telt.length };
       })()
     };
   });

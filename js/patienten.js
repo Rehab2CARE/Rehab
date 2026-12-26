@@ -17,6 +17,7 @@ import { toonPatientResultaten } from './testen.js';
 import { koppelKalender, dagAanduiden, bedankTekst, vandaag as vandaagLokaal, dagenGeleden, datumKort } from './sessies.js';
 import { WACHTRIJ_SLEUTEL, laadWachtrij, zetInWachtrij, nietVerstuurd, samenvoegen, metWachtrij, verstuurWachtrij } from './wachtrij.js';
 import { huidigLicht, ongezien, patientTekst, redenenPatient, LICHT, GRENZEN, DRINGEND } from './verkeerslicht.js';
+import { faseTitel, slotenHtml, vooruitgangHtml } from './vooruitgang.js';
 import { laadSchemas, huidigBlok, hoortBij, patientSectie, patientOefening, thuisKaarten } from './schemas.js';
 
 let ctx = null;          // hulpmiddelen uit app.js (zie initPatienten)
@@ -658,9 +659,9 @@ function toonPatient() {
 
 // Donkere band bovenaan het patiëntscherm: groot fasenummer, titel en doel in patiënttaal, en de fasestrook.
 // Het huidige segment loopt vol volgens het aantal behaalde criteria (als die zichtbaar zijn), anders helemaal.
-// De patiënt krijgt enkel de titel van de huidige fase, dus onder de andere segmenten staat enkel het nummer.
+// Onder de segmenten staat enkel het nummer; de titels van alle stappen staan in "Mijn vooruitgang".
 const tweeCijfers = n => String(n).padStart(2, '0');
-function faseBand(o, esc, kop = 'h2') {
+function faseBand(o, esc, kop = 'h2', sloten = false) {
   const vol = o.totaal ? Math.round((o.voldaan || 0) / o.totaal * 100) : 100;
   const segmenten = Array.from({ length: o.aantal_fasen }, (_, i) => {
     const nr = i + 1;
@@ -671,9 +672,10 @@ function faseBand(o, esc, kop = 'h2') {
     <p class="faseband-nr" aria-hidden="true">${tweeCijfers(o.fase)}<small>/${tweeCijfers(o.aantal_fasen)}</small></p>
     <div class="faseband-tekst">
       <p class="faseband-boven">Fase ${o.fase} van ${o.aantal_fasen}</p>
-      <${kop}>${esc(o.titel || `Fase ${o.fase}`)}</${kop}>
+      <${kop}>${esc(faseTitel(o))}</${kop}>
       ${o.doel ? `<p class="faseband-doel">${esc(o.doel)}</p>` : ''}
     </div>
+    ${sloten ? slotenHtml(o, esc) : ''}
     <ol class="fasestrook" aria-hidden="true">${segmenten}</ol>
   </section>`;
 }
@@ -791,22 +793,7 @@ function toonMijnProgramma(pagina = null) {
   if (pagina === 'vooruitgang') {
     inhoud.innerHTML = `
       <h1 class="sr-only">${PAGINAS.vooruitgang}</h1>
-    ${opvolging.map(o => `${faseBand(o, esc)}
-      <section class="revalidatie">
-        ${o.criteria?.length ? `<h3>Hier werk je naartoe</h3>
-          ${o.totaal ? `<div class="voortgang voortgang-patient">
-            <div class="voortgang-balk"><span style="width:${Math.round((o.voldaan || 0) / o.totaal * 100)}%"></span></div>
-            <span><b>${o.voldaan || 0} van ${o.totaal}</b> behaald${o.voldaan && o.voldaan === o.totaal ? '. Knap werk!' : ''}</span>
-          </div>` : ''}
-          <ul class="doelen">${o.criteria.map(c => {
-            const tekst = typeof c === 'string' ? c : c.tekst;
-            const ok = typeof c === 'object' && c.voldaan;
-            return `<li class="${ok ? 'behaald' : ''}"><span class="doel-vink" aria-hidden="true">${ok ? '✓' : ''}</span>${esc(tekst)}${ok ? '<span class="sr-only"> (behaald)</span>' : ''}</li>`;
-          }).join('')}</ul>` : ''}
-        <p class="hulp">${o.totaal && o.voldaan === o.totaal
-          ? 'Alles behaald voor deze fase. Je kinesitherapeut bekijkt samen met jou de volgende stap.'
-          : 'Je kinesitherapeut beslist samen met jou wanneer je naar de volgende fase gaat.'}</p>
-      </section>`).join('')}
+      ${opvolging.map(o => faseBand(o, esc, 'h2', true) + vooruitgangHtml(o, esc)).join('')}
       <div class="patient-voet"><a class="knop knop-plat" href="#/">‹ Terug naar Vandaag</a></div>`;
     return;
   }

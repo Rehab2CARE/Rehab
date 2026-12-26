@@ -269,6 +269,7 @@ function dialoog({ titel, velden, okTekst = 'OK', gevaar = false, bijWijziging =
       });
     } else if (v.soort !== 'tekstvak') {
       el.type = v.type || 'text';
+      if (el.type === 'number') el.step = 'any'; // kommagetallen toelaten, bv. 1,7
     }
     if (v.inputmode) el.inputMode = v.inputmode;
     if (v.rijen) el.style.minHeight = v.rijen * 1.6 + 'em';

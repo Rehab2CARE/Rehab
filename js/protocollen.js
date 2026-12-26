@@ -10,9 +10,15 @@
 import * as bron from './bron.js';
 import { startKiesModus, registreerKiesDoel } from './patienten.js';
 import { laatsteMeting, metingTekst } from './testen.js';
+import { THEMAS, opWegTitel } from './vooruitgang.js';
 import { schemaPanelen, laadSchemas } from './schemas.js';
 
 let ctx = null;
+
+const SOORTEN = [['doel', 'Doel (telt mee)'], ['tijd', 'Tijd (telt niet mee, de patiënt ziet de datum)'], ['samen', 'Samen bespreken (telt niet mee)']];
+const DOEL_SOORTEN = [['', 'Geen cijfer, enkel de zin en een vinkje'], ['lsi', '% van het andere been (LSI)'], ['lsi_sport', '% van het andere been, doel volgens sportprofiel'],
+  ['symmetrie', '% symmetrie (laagste t.o.v. hoogste zijde)'], ['waarde', 'De gemeten waarde zelf'], ['gewicht', 'Aantal keer het lichaamsgewicht'], ['per_kg', 'Waarde per kg lichaamsgewicht']];
+const telt = c => (c.soort || 'doel') === 'doel';
 const $ = sel => document.querySelector(sel);
 
 const ZICHTBAAR = [
@@ -172,8 +178,9 @@ async function faseScherm(pid, nummer, thuis) {
 
     <div class="paneel">
       <h2>Wat de patiënt leest ${f.doel_concept ? '<span class="label label-concept">concept</span>' : ''}</h2>
-      <p class="patient-titel"><b>${esc(f.titel_patient || '—')}</b></p>
+      <p class="patient-titel"><b>${esc(patientTitel(f.protocol, f))}</b></p>
       <p>${esc(f.doel_patient || '—')}</p>
+      ${f.wacht_patient ? `<p class="hulp">Bij de vroegste datum: “${esc(f.wacht_patient)}”</p>` : ''}
       <div class="knoppen">
         <button class="knop knop-plat" id="wijzig-doel">Wijzigen</button>
         ${f.doel_concept ? '<button class="knop knop-hoofd" id="keur-doel">Goedkeuren</button>' : ''}
@@ -219,6 +226,7 @@ async function faseScherm(pid, nummer, thuis) {
         </div>
         ${c.testmethode ? `<div class="hulp">Test: ${esc(c.testmethode)}</div>` : ''}
         ${c.test_id ? `<div class="hulp">Gekoppeld aan de meting: ${esc(testlijst.find(x => x.id === c.test_id)?.naam || c.test_id)}</div>` : ''}
+        <div class="hulp">${esc([c.thema || 'Nog geen thema', telt(c) ? '' : c.soort === 'tijd' ? 'tijd, telt niet mee' : 'samen bespreken, telt niet mee', doelTekst(c)].filter(Boolean).join(' · '))}</div>
         ${c.bij_niet_halen ? `<div class="criterium-actie">Bij niet halen: ${esc(c.bij_niet_halen)}</div>` : ''}
         <div class="criterium-patient">
           <span>Patiënt leest: “${esc(c.patient_tekst || '—')}” ${c.patient_concept ? '<span class="label label-concept">concept</span>' : ''}</span>
@@ -258,11 +266,12 @@ async function faseScherm(pid, nummer, thuis) {
       velden: [
         { naam: 'titel_patient', label: 'Titel voor de patiënt', waarde: f.titel_patient, verplicht: true },
         { naam: 'doel_patient', label: 'Doel voor de patiënt', soort: 'tekstvak', waarde: f.doel_patient,
-          hulp: 'Korte zinnen, positief, zonder vakjargon.' }
+          hulp: 'Korte zinnen, positief, zonder vakjargon.' },
+        { naam: 'wacht_patient', label: 'Extra bij de vroegste datum (optioneel)', waarde: f.wacht_patient, placeholder: 'bv. na 3 weken joggen' }
       ]
     });
     if (!r) return;
-    try { await bron.wijzigFase(f.id, { titel_patient: r.titel_patient, doel_patient: r.doel_patient, doel_concept: false }); opnieuw(); } catch (e) { fout(e); }
+    try { await bron.wijzigFase(f.id, { titel_patient: r.titel_patient, doel_patient: r.doel_patient, wacht_patient: r.wacht_patient, doel_concept: false }); opnieuw(); } catch (e) { fout(e); }
   });
   const keurDoel = $('#keur-doel');
   if (keurDoel) keurDoel.addEventListener('click', async () => {
@@ -396,6 +405,11 @@ function ondergrens(prot, fase, ingreep) {
   return Number(fase.ondergrens_weken) + extra;
 }
 
+// "Op weg naar": de criteria van een fase zijn de voorwaarden om met die fase te starten (instelling van het protocol, SQL 023).
+// De ondergrens hoort dan bij de huidige fase; anders bij de volgende.
+const opWegNaar = prot => !!prot?.instellingen?.op_weg_naar;
+const patientTitel = (prot, fase) => !fase?.titel_patient ? '—' : opWegNaar(prot) ? opWegTitel(fase.titel_patient) : fase.titel_patient;
+
 async function opvolgingVoor(box, p, herlaad) {
   const { esc } = ctx;
   let trajecten, prots;
@@ -426,7 +440,8 @@ async function opvolgingVoor(box, p, herlaad) {
   const volgende = fasen.find(f => f.nummer === t.huidige_fase + 1);
   const vorige = fasen.find(f => f.nummer === t.huidige_fase - 1);
   const weken = wekenSinds(t.startdatum);
-  const grens = ondergrens(prot, volgende, t.ingreep);
+  const grensFase = opWegNaar(prot) ? huidig : volgende;
+  const grens = ondergrens(prot, grensFase, t.ingreep);
   const grensDatum = grens != null && t.startdatum ? new Date(new Date(t.startdatum + 'T00:00:00').getTime() + grens * 7 * DAG) : null;
   const sinds = (t.traject_fasen || []).filter(v => v.nummer === t.huidige_fase).map(v => v.vrijgegeven).sort().pop();
   const startLabel = prot?.id === 'enkel' ? 'Letsel' : 'Operatie';
@@ -450,13 +465,13 @@ async function opvolgingVoor(box, p, herlaad) {
           <a href="#/protocollen/${encodeURIComponent(t.protocol_id)}/fase/${f.nummer}">${f.nummer}</a>
         </li>`).join('')}</ol>
       <p class="opvolging-fase"><b>Fase ${t.huidige_fase}: ${esc(huidig?.titel || '')}</b><br>
-        <span class="hulp">De patiënt leest: “${esc(huidig?.titel_patient || '')}”${sinds ? ` · vrijgegeven op ${datumTekst(sinds)}` : ''}</span></p>
+        <span class="hulp">De patiënt leest: “${esc(patientTitel(prot, huidig))}”${sinds ? ` · vrijgegeven op ${datumTekst(sinds)}` : ''}</span></p>
       <div class="voortgang">
         <div class="voortgang-balk" role="progressbar" aria-valuemin="0" aria-valuemax="${vg.totaal}" aria-valuenow="${vg.voldaan}"><span style="width:${vg.procent}%"></span></div>
         <span>Criteria fase ${t.huidige_fase}: <b>${vg.voldaan} van ${vg.totaal} voldaan</b>${vg.nietVoldaan ? ` · ${vg.nietVoldaan} niet voldaan` : ''}</span>
         <a class="knop knop-plat klein" href="#/patienten/${encodeURIComponent(p.id)}/criteria/${t.huidige_fase}">Criteria bijhouden</a>
       </div>
-      ${volgende ? `<p class="opvolging-volgende">Volgende: <b>fase ${volgende.nummer}</b> (${esc(volgende.titel)})${grens != null
+      ${volgende || opWegNaar(prot) ? `<p class="opvolging-volgende">${opWegNaar(prot) ? `Deze stap (<b>${esc(huidig?.titel_patient || huidig?.titel || '')}</b>)` : `Volgende: <b>fase ${volgende.nummer}</b> (${esc(volgende.titel)})`}${grens != null
         ? ` · ten vroegste vanaf <b>week ${String(grens).replace('.', ',')}</b>${grensDatum ? ` (${datumTekst(grensDatum)})` : ''}${weken != null ? (weken >= grens ? ' · <span class="ok">ondergrens bereikt</span>' : ` · <span class="nog">nog ${Math.ceil(grens - weken)} ${Math.ceil(grens - weken) === 1 ? 'week' : 'weken'}</span>`) : ''}`
         : ''}</p>` : '<p class="opvolging-volgende">Dit is de laatste fase.</p>'}
       <div class="knoppen">
@@ -474,9 +489,10 @@ async function opvolgingVoor(box, p, herlaad) {
 
 
   box.querySelector('#fase-vrij')?.addEventListener('click', async () => {
-    let tekst = `De patiënt ziet daarna fase ${volgende.nummer}: “${volgende.titel_patient || volgende.titel}”, met de standaardoefeningen van die fase.`;
+    let tekst = `De patiënt ziet daarna fase ${volgende.nummer}: “${patientTitel(prot, volgende)}”, met de standaardoefeningen van die fase.`;
+    if (opWegNaar(prot)) tekst = `“${huidig?.titel_patient || huidig?.titel}” staat dan als behaald. ` + tekst;
     if (grens != null && weken != null && weken < grens) {
-      tekst = `Let op: de biologische ondergrens voor fase ${volgende.nummer} is week ${String(grens).replace('.', ',')}. De patiënt zit nu in week ${weken}. ` + tekst;
+      tekst = `Let op: de biologische ondergrens voor fase ${grensFase.nummer} is week ${String(grens).replace('.', ',')}. De patiënt zit nu in week ${weken}. ` + tekst;
     } else if (grens != null && weken == null) {
       tekst = `Er is geen ${startLabel.toLowerCase()}datum ingevuld, dus de ondergrens (week ${String(grens).replace('.', ',')}) kan niet nagekeken worden. ` + tekst;
     }
@@ -600,9 +616,9 @@ async function zetFase(t, nummer) {
 //   #/patienten/<id>/criteria/<fase>
 // ===================================================================================
 
-// Voortgang van een fase: n.v.t. telt niet mee
+// Voortgang van een fase: enkel de doelen; n.v.t., tijd en "samen bespreken" tellen niet mee (net als bij de patiënt)
 function voortgang(fase, statussen) {
-  const ids = new Set((fase?.protocol_criteria || []).map(c => c.id));
+  const ids = new Set((fase?.protocol_criteria || []).filter(telt).map(c => c.id));
   const st = statussen.filter(x => ids.has(x.criterium_id));
   const nvt = st.filter(x => x.status === 'nvt').length;
   const voldaan = st.filter(x => x.status === 'voldaan').length;
@@ -655,6 +671,7 @@ async function criteriaScherm(pid, nummer, thuis) {
           <span class="criterium-meta">${esc(c.drempel)}${c.niveau ? ` · niveau ${esc(c.niveau)}` : ''}</span>
         </div>
         ${c.testmethode ? `<div class="hulp">Test: ${esc(c.testmethode)}</div>` : ''}
+        ${telt(c) ? '' : `<div class="hulp">Telt niet mee in de voortgang (${c.soort === 'tijd' ? 'tijd' : 'samen bespreken'})</div>`}
         ${metingBij(c) ? `<div class="laatste-meting">Laatste meting · ${esc(metingBij(c))}</div>` : ''}
         <div class="statusknoppen" role="group" aria-label="Status">${STATUS.map(([w, l]) =>
           `<button type="button" class="knop knop-plat klein status-${w}" data-status="${w}" aria-pressed="${st?.status === w}">${l}</button>`).join('')}
@@ -712,8 +729,22 @@ function criteriumVelden(c, testlijst = []) {
     { naam: 'bron', label: 'Bron', waarde: c.bron, placeholder: 'bv. 9P, 2023, eigen' },
     { naam: 'bij_niet_halen', label: 'Bij niet halen', soort: 'tekstvak', rijen: 3, waarde: c.bij_niet_halen },
     { naam: 'patient_tekst', label: 'Wat de patiënt leest', waarde: c.patient_tekst, hulp: 'Eén korte zin, positief, zonder vakjargon. Leeg = later invullen.' },
-    ...koppeling
+    { naam: 'thema', label: 'Thema bij de patiënt', soort: 'keuze', waarde: c.thema || '',
+      opties: [{ waarde: '', label: '— geen —' }, ...[...new Set([...THEMAS, c.thema].filter(Boolean))].map(x => ({ waarde: x, label: x }))] },
+    { naam: 'soort', label: 'Soort', soort: 'keuze', waarde: c.soort || 'doel', opties: SOORTEN.map(([waarde, label]) => ({ waarde, label })) },
+    ...koppeling,
+    { naam: 'doel_soort', label: 'Cijfer voor de patiënt', soort: 'keuze', waarde: c.doel_soort || '', opties: DOEL_SOORTEN.map(([waarde, label]) => ({ waarde, label })),
+      hulp: 'De patiënt ziet de laatste gekoppelde meting naast het doel.' },
+    { naam: 'doel_waarde', label: 'Doel (getal)', type: 'number', inputmode: 'decimal', waarde: c.doel_waarde ?? '', placeholder: 'bv. 80' }
   ];
+}
+// Kort voor het team: welk cijfer de patiënt ziet
+function doelTekst(c) {
+  if (!c.doel_soort) return '';
+  if (c.doel_soort === 'lsi_sport') return 'patiënt ziet cijfer, doel volgens sportprofiel';
+  if (c.doel_waarde == null) return '';
+  const eenheid = { lsi: ' %', symmetrie: ' % symmetrie', gewicht: ' × lichaamsgewicht', per_kg: ' per kg' }[c.doel_soort] || '';
+  return `patiënt ziet cijfer, doel ${String(c.doel_waarde).replace('.', ',')}${eenheid}`;
 }
 const criteriumUit = r => {
   const uit = {
@@ -721,6 +752,9 @@ const criteriumUit = r => {
     bron: r.bron, bij_niet_halen: r.bij_niet_halen, patient_tekst: r.patient_tekst
   };
   if ('test_id' in r) uit.test_id = r.test_id || null;
+  const doel = Number(String(r.doel_waarde ?? '').replace(',', '.'));
+  Object.assign(uit, { thema: r.thema || '', soort: r.soort || 'doel', doel_soort: r.doel_soort || '',
+    doel_waarde: r.doel_waarde === '' || r.doel_waarde == null || Number.isNaN(doel) ? null : doel });
   return uit;
 };
 

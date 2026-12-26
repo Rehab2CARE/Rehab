@@ -19,6 +19,7 @@ pip install playwright && python3 -m playwright install chromium   # eenmalig
 python3 test/test_app.py             # hele app: deel 1 lokale modus, deel 2 gedeelde modus met test/mock-bron.js
 python3 test/test_bron_echt.py       # echte js/bron.js + Supabase-bibliotheek tegen nagebootste HTTP-antwoorden
 python3 test/test_patient.py     # patiëntweergave op gsm en iPad
+python3 test/test_criteria.py    # criteria per thema, cijfers, vroegste datums en fase vrijgeven
 ```
 
 De testscripts zijn één doorlopende `main()` met `stap(...)`-meldingen; er is geen manier om één test apart te draaien.
@@ -71,6 +72,7 @@ Die modules gebruiken `ctx` in plaats van `app.js` te importeren (zo zijn er gee
 - `patienten.js`: therapeutscherm per patiënt (stroken), oefenprogramma's, de kiesbalk om fiches te kiezen
   (`startKiesModus`/`registreerKiesDoel`, ook gebruikt door protocollen) en het patiëntscherm.
 - `protocollen.js`: protocollen → fasen → criteria en standaardoefeningen; een protocol hangt aan een categorie (SQL 011).
+- `vooruitgang.js`: "Mijn vooruitgang" van de patiënt (doelen per thema, cijfers, traject; gegevens uit `mijn_opvolging()`, SQL 023).
 - `testen.js`: testmomenten, LSI-berekening en grafieken (Chart.js in `js/vendor/`).
 - `sessies.js` + `verkeerslicht.js`: oefenkalender met feedback van de patiënt en het signaal (pijn, zwelling, stijfheid).
 - `wachtrij.js`: feedback van de patiënt eerst op het toestel bewaren, dan versturen (ook na een periode zonder internet).
