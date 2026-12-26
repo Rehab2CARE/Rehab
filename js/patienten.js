@@ -570,7 +570,7 @@ export async function startPatient() {
   await laadWachtrij();
   schemas = await laadSchemas();
   window.addEventListener('hashchange', () => { toonPatient(); window.scrollTo(0, 0); });
-  $('#terug').addEventListener('click', () => { location.hash = ['oefening', 'schema'].includes(ctx.pad()[0]) ? vanaf : '#/'; });
+  $('#terug').addEventListener('click', () => { const [deel, id] = ctx.pad(); location.hash = ['oefening', 'schema'].includes(deel) ? vanaf : deel === 'games' && id ? '#/games' : '#/'; });
   toonPatient();
   const bijwerken = async () => { await verstuurFeedback(); await werkPatientBij(); };
   window.addEventListener('online', bijwerken);
@@ -642,7 +642,7 @@ async function werkPatientBij() {
     if (weg.length) await db.deleteFiches(weg);
     programmas = nieuw;
     await db.put('mijnProgrammas', nieuw);
-    if (!$('#dialoog').open) toonPatient();
+    if (!$('#dialoog').open && ctx.pad()[0] !== 'games') toonPatient(); // een spel niet onderbreken
   } catch { /* offline of server onbereikbaar: laatst gekende programma tonen */ }
   bezig = false;
 }
@@ -650,6 +650,12 @@ async function werkPatientBij() {
 function toonPatient() {
   if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = null; }
   const delen = ctx.pad();
+  document.body.classList.remove('spel-modus', 'spel-bezig');
+  if (!(delen[0] === 'games' && delen[1])) ctx.volScherm(false);
+  if (delen[0] === 'games' && ctx.spellen().length) {
+    document.title = 'Games';
+    return ctx.toonGames(delen[1]);
+  }
   if (delen[0] === 'oefening' && delen[1]) return toonOefening(delen[1]);
   if (delen[0] === 'schema' && delen[1]) return toonSchemaOefening(delen[1], Number(delen[2]));
   if (PAGINAS[delen[0]]) return toonMijnProgramma(delen[0]);
@@ -744,6 +750,8 @@ function toonMijnProgramma(pagina = null) {
     const aantalTesten = resultaten.reduce((t, r) => t + (r.tests || []).length, 0);
     const rij = (sleutel, sub) => beschikbaar[sleutel] ? `<li><a class="snelrij" href="#/${sleutel}">
       <span><b>${PAGINAS[sleutel]}</b><span class="hulp">${sub}</span></span><span class="snelrij-pijl" aria-hidden="true">›</span></a></li>` : '';
+    const gamesRij = ctx.spellen().length ? `<li><a class="snelrij" href="#/games">
+      <span><b>Games</b><span class="hulp">Train je concentratie, reactie en geheugen</span></span><span class="snelrij-pijl" aria-hidden="true">›</span></a></li>` : '';
     const thuis = [
       ...zichtbaar.map(g => ({ titel: g.titel, kaarten: programmaKaarten(g, esc) })),
       ...blokken.map(x => ({ titel: x.schema.titel, kaarten: thuisKaarten(x.schema, x.blok, esc) }))
@@ -770,7 +778,9 @@ function toonMijnProgramma(pagina = null) {
           ${rij('kalender', 'Bekijk of vul een vorige dag in')}
           ${rij('vooruitgang', o ? `Fase ${o.fase} van ${o.aantal_fasen}${o.totaal ? ` · ${o.voldaan || 0} van ${o.totaal} behaald` : ''}` : '')}
           ${rij('resultaten', `${aantalTesten} ${aantalTesten === 1 ? 'test' : 'testen'}`)}
-        </ul>` : `<div class="leeg">Je kinesitherapeut heeft nog geen programma voor je klaargezet.</div>`}
+          ${gamesRij}
+        </ul>` : `<div class="leeg">Je kinesitherapeut heeft nog geen programma voor je klaargezet.</div>
+        ${gamesRij ? `<ul class="snelrijen">${gamesRij}</ul>` : ''}`}
       <div class="patient-voet">
         <button class="knop knop-plat" id="afmelden">Afmelden</button>
       </div>`;

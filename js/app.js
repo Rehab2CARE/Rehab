@@ -437,6 +437,13 @@ const nieuweNaam = s => { if (s && (!s.appTitel || s.appTitel === 'Praktijkfiche
 
 const LEGE_STRUCTUUR = () => ({ versie: 1, bron: 'gedeeld', appTitel: 'Rehab', niveauNamen: ['Onderdeel', 'Regio', 'Categorie'], secties: [] });
 
+async function laadGames() {
+  try {
+    const res = await fetch('data/games.json', { cache: 'no-cache' });
+    if (res.ok) games = await res.json();
+  } catch { /* offline zonder cache: geen games */ }
+}
+
 async function start() {
   $('#dialoog-annuleer').addEventListener('click', () => $('#dialoog').close('annuleer'));
   if ('serviceWorker' in navigator) {
@@ -459,7 +466,7 @@ async function start() {
   hulp = {
     esc, melding, dialoog, bevestig, link, pad, inhoud, toon, ficheVlak, alleFichesMetPlaats, knoopPad,
     appTitel: () => structuur?.appTitel || 'Rehab', profielId: () => profiel?.id || null,
-    spellen: () => games.games.filter(g => g.bestand)
+    spellen: () => games.games.filter(g => g.bestand), toonGames, volScherm
   };
   initPatienten(hulp);
   initProtocollen(hulp);
@@ -490,6 +497,7 @@ async function start() {
     if (profiel.rol === 'patient') {
       structuur = nieuweNaam(await db.getStructuur()) || LEGE_STRUCTUUR();
       bron.bijSessieWijziging(event => { if (event === 'SIGNED_OUT') location.reload(); });
+      await laadGames();
       await startPatient();
       return;
     }
@@ -506,10 +514,7 @@ async function start() {
 
   if (!isTeam()) { toonGeenToegang(); return; }
 
-  try {
-    const res = await fetch('data/games.json', { cache: 'no-cache' });
-    if (res.ok) games = await res.json();
-  } catch { /* offline zonder cache: geen games */ }
+  await laadGames();
   pinActief = !!(await db.getPin());
   await laadFavorieten();
   // Een teamlid start standaard in Beheer.
@@ -747,7 +752,7 @@ function volScherm(aan) {
 async function toon() {
   if (actieveUrl) { URL.revokeObjectURL(actieveUrl); actieveUrl = null; }
   if (!(pad()[0] === 'games' && pad()[1])) volScherm(false);
-  document.body.classList.remove('spel-modus');
+  document.body.classList.remove('spel-modus', 'spel-bezig');
   werkKiesbalkBij(gedeeld() && beheer);
   $('#beheer').setAttribute('aria-pressed', String(beheer));
   $('#instellingen').hidden = !beheer;
@@ -801,9 +806,11 @@ function gamesTegel() {
       </div>`;
 }
 
+// Ook voor de patiënt (patienten.js): dezelfde spellen, met een eigen uitleg en zonder scores te bewaren
 function toonGames(spelId) {
+  const patient = profiel?.rol === 'patient';
   $('#terug').hidden = false;
-  const thuis = `<a href="#/">${esc(structuur.appTitel)}</a> <span class="sep">›</span>`;
+  const thuis = `<a href="#/">${patient ? 'Vandaag' : esc(structuur.appTitel)}</a> <span class="sep">›</span>`;
 
   if (spelId) {
     const spel = games.games.find(g => g.id === spelId && g.bestand);
@@ -815,7 +822,7 @@ function toonGames(spelId) {
   }
 
   $('#kruimels').innerHTML = `${thuis} <span class="huidig">${esc(games.titel)}</span>`;
-  const tegels = games.games.map(g => g.bestand
+  const tegels = games.games.filter(g => g.bestand || !patient).map(g => g.bestand
     ? `<div class="tegel"><a class="tegel-link" href="#/games/${encodeURIComponent(g.id)}">
          <span class="tegel-titel">${esc(g.titel)}</span>
          ${g.omschrijving ? `<span class="tegel-sub">${esc(g.omschrijving)}</span>` : ''}
@@ -828,8 +835,9 @@ function toonGames(spelId) {
   ).join('');
   inhoud.innerHTML = `
     <h1>${esc(games.titel)}</h1>
-    <p class="ondertitel">Kies een spel.</p>
-    <div class="tegels groot">${tegels}</div>`;
+    <p class="ondertitel">${patient ? 'Kies een spel. Speel zittend of rustig staand. Combineer een spel enkel met een oefening als je dat met je kinesitherapeut afsprak.' : 'Kies een spel.'}</p>
+    <div class="tegels groot">${tegels}</div>
+    ${patient ? '<div class="patient-voet"><a class="knop knop-plat" href="#/">‹ Terug naar Vandaag</a></div>' : ''}`;
 }
 
 // Een spel (in het iframe) kan zijn score laten bewaren bij een patiënt, als dubbeltaak bij een test.

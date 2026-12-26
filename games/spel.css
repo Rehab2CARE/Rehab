@@ -12,8 +12,10 @@
   --spel-accent: #f2c14e;
   font-size: 20px;
 }
+/* Gsm, staand of liggend: alles wat kleiner */
+@media (max-width: 480px), (max-height: 480px) { :root { font-size: 16px; } }
 * { box-sizing: border-box; }
-[hidden] { display: none !important; }
+[hidden], .voor-patient .enkel-team, html:not(.voor-patient) .enkel-patient { display: none !important; }
 html, body { margin: 0; height: 100%; }
 body {
   font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;

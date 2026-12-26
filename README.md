@@ -265,6 +265,8 @@ De spellen staan niet in Beheer, want het zijn kleine programma's en geen fiches
 - Een spel zonder bestand (`"bestand": null`) verschijnt als **Binnenkort**.
 - De spelbestanden zelf komen in de map `games/`.
 - Een nieuw spel ook toevoegen aan de lijst in `sw.js`, zodat het zonder internet werkt.
+- **Patiënten** vinden de spellen onderaan **Vandaag**, bij **Games**, op gsm en iPad. Ze krijgen er een eigen uitleg en het advies
+  om zittend of rustig staand te spelen. Hun scores worden niet bewaard.
 - Een spel opent schermvullend onder de bovenbalk. Met **Terug** ga je terug naar de lijst.
 
 ## Aanpassen in de app (zonder code)

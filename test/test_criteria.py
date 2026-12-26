@@ -38,8 +38,10 @@ def data(op_weg=True):
     return s
 
 
-def open_app(browser, s, breedte, hoogte, wie):
+def open_app(browser, s, breedte, hoogte, wie, volscherm=True):
     ctx = browser.new_context(service_workers='block', viewport={'width': breedte, 'height': hoogte})
+    if not volscherm:  # zoals op een iPhone: het spel blijft onder de balk van de app
+        ctx.add_init_script('delete Element.prototype.requestFullscreen; delete Element.prototype.webkitRequestFullscreen;')
     p = ctx.new_page()
     p.on('pageerror', lambda e: fouten.append(str(e)))
     p.route('**/js/bron.js', lambda r: r.fulfill(body=MOCK, content_type='text/javascript'))
@@ -90,6 +92,44 @@ def main():
         assert oud[0] == 'Stappen' and 'Oud doel' in oud[1] and 'Nog ouder' in oud[1] and '1 van 2' in oud[2], oud
         ctx.close()
         stap('zonder operatiedatum en met een oudere kopie op het toestel')
+
+        # Games voor de patiënt, ook zonder programma of opvolging
+        leeg = data(); leeg['trajecten'] = []
+        for naam, s, b, h in (('gsm', data(), 390, 664), ('kleine gsm', leeg, 320, 568), ('gsm liggend', data(), 740, 340), ('iPad', data(), 820, 1100)):
+            ctx, p = open_app(browser, s, b, h, 'PT-TEST22', volscherm=naam == 'iPad')
+            p.click('.snelrij[href="#/games"]')
+            expect(p.locator('.tegels .tegel-link')).to_have_count(3)
+            expect(p.locator('.ondertitel')).to_contain_text('Speel zittend of rustig staand')
+            for spel in ('ballen', 'cijfers', 'trainthebrain'):
+                p.click(f'.tegel-link[href="#/games/{spel}"]')
+                f = p.frame_locator('iframe.spel')
+                expect(f.locator('#begin')).to_be_visible()
+                frame = next(x for x in p.frames if x.url.endswith(f'games/{spel}.html'))
+                assert 'patiënt' not in frame.evaluate("document.querySelector('#start').innerText"), f'{spel}: uitleg voor het team bij de patiënt'
+                if spel == 'trainthebrain':
+                    f.locator('[data-alles=cijfers]').click()
+                f.locator('#begin').click()
+                expect(f.locator('#spel')).to_be_visible()
+                p.wait_for_timeout(200)
+                buiten = frame.evaluate("""[...document.querySelectorAll('#spel *')].filter(e => { const r = e.getBoundingClientRect();
+                    return r.width && (r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.left < -1 || r.top < -1); }).map(e => e.id || e.className)""")
+                assert not buiten, f'{naam}, {spel}: buiten beeld {buiten}'
+                if spel == 'cijfers':
+                    assert frame.evaluate("""(() => { const r = s => document.querySelector(s).getBoundingClientRect(); const o = r('.opdracht'), bord = r('#bord'), veld = r('.speelveld'), tekst = r('.opdracht .richting');
+                        const los = bord.top >= o.bottom || bord.left >= o.right;
+                        return los && bord.bottom <= veld.bottom + 1 && o.top >= veld.top - 1 && tekst.bottom <= o.bottom && bord.width > 120; })()"""), f'{naam}: opdracht en raster overlappen'
+                p.evaluate("window.dispatchEvent(new Event('online'))")  # gegevens bijwerken mag het spel niet onderbreken
+                p.wait_for_timeout(300)
+                expect(f.locator('#spel')).to_be_visible()
+                f.locator('#stop').click()  # sluit ook het volledig scherm
+                expect(f.locator('#begin')).to_be_visible()
+                p.click('#terug')
+                expect(p.locator('.tegels')).to_be_visible()
+            p.click('#terug')
+            expect(p.locator('h1', has_text='Vandaag')).to_be_visible()
+            assert not p.evaluate("document.body.classList.contains('spel-modus')")
+            ctx.close()
+        stap('patiënt: de drie games op gsm en iPad, zonder onderbreking door het bijwerken')
 
         # Therapeut: de ondergrens hoort bij de huidige stap, met de verschuiving van de ingreep
         for op_weg, tekst in ((True, 'De biologische ondergrens voor fase 2 is week 17'), (False, 'De biologische ondergrens voor fase 3 is week 17')):
