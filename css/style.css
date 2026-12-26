@@ -132,6 +132,7 @@ h2 { text-wrap: balance; }
 /* Een spel vult het hele scherm onder de bovenbalk */
 body.spel-modus { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; }
 body.spel-modus main { flex: 1; max-width: none; width: 100%; padding: 0; display: flex; }
+@media (max-height: 480px) { body.spel-modus.spel-bezig .balk { display: none; } }
 iframe.spel { flex: 1; display: block; width: 100%; border: 0; background: #000; }
 
 /* Fiches kiezen en samen verzenden */

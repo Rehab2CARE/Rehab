@@ -52,6 +52,32 @@
   .opdracht.nieuw { animation: nieuw 1.2s ease-out; }
   @keyframes nieuw { 0%, 40% { border-color: var(--spel-accent); transform: scale(1.04); } 100% { border-color: transparent; transform: none; } }
 
+  /* Gsm: smalle balk en een korte opdracht, zodat het raster de meeste plaats krijgt */
+  @media (max-width: 480px) {
+    .spel-boven { gap: 8px; padding-left: 12px; padding-right: 12px; }
+    .spel-boven .info { font-size: .85rem; }
+    .spel-boven .tijd { font-size: 1.5rem; min-width: 2.6em; }
+    .spel-boven .rechts { flex: none; gap: 6px; }
+    .klein-knop { padding: 0 12px; font-size: .9rem; }
+    .speelveld { padding: 12px; gap: 12px; }
+    .opdracht { min-width: 0; padding: 10px 12px; gap: 4px; }
+    .opdracht .label { display: none; }
+    .opdracht .kleur { font-size: 1.4rem; }
+    .opdracht .stip { width: 26px; height: 26px; }
+    .opdracht .richting { font-size: 1.7rem; }
+  }
+  @media (max-height: 480px) and (orientation: landscape) {
+    .spel-boven { padding-top: 4px; padding-bottom: 4px; }
+    .spel-boven .tijd { font-size: 1.5rem; }
+    .klein-knop { min-height: 44px; }
+    .speelveld { padding: 8px 16px; }
+    .opdracht { min-width: 0; padding: 8px 12px; gap: 6px; }
+    .opdracht .label { display: none; }
+    .opdracht .kleur { font-size: 1.3rem; }
+    .opdracht .richting { font-size: 1.5rem; }
+    .spel-onder { padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
+  }
+
   /* Raster: wit papier met zwarte lijnen, zoals op de oefenfiche */
   .bord { display: grid; background: var(--lijn); gap: 6px; padding: 6px; border-radius: 10px; flex: none; }
   .vak { background: var(--papier); display: grid; place-items: center; position: relative;
@@ -76,7 +102,8 @@
 
 <section class="scherm" id="start">
   <h1>Cijferspel</h1>
-  <p>Er verschijnen rode en zwarte getallen in een raster. Voer de oefening uit in de richting van de getallen, in de volgorde van de opdracht, bv. "enkel rood, van hoog naar laag". Opgelet: de opdracht en de getallen kunnen onderweg veranderen.</p>
+  <p class="enkel-patient">Er verschijnen rode en zwarte getallen in een raster. Wijs of zeg de getallen in de volgorde van de opdracht, bv. "enkel rood, van hoog naar laag". Opgelet: de opdracht en de getallen kunnen onderweg veranderen.</p>
+  <p class="enkel-team">Er verschijnen rode en zwarte getallen in een raster. Voer de oefening uit in de richting van de getallen, in de volgorde van de opdracht, bv. "enkel rood, van hoog naar laag". Opgelet: de opdracht en de getallen kunnen onderweg veranderen.</p>
   <div class="niveaus" id="niveaus"></div>
   <p id="niveau-uitleg"></p>
   <details class="zelf" id="zelf">
@@ -85,12 +112,12 @@
       <div class="instelling"><span>Raster</span><div class="keuzes" data-instelling="raster"></div></div>
       <div class="instelling"><span>Getallen van 1 tot</span><div class="keuzes" data-instelling="maxGetal"></div></div>
       <div class="instelling"><span>Midden leeg</span><div class="keuzes" data-instelling="middenLeeg"></div>
-        <small>Het middelste vak (bij 4x4 de middelste 4) blijft leeg: daar staat de patiënt.</small></div>
+        <small>Het middelste vak (bij 4x4 de middelste 4) blijft leeg<span class="enkel-team">: daar staat de patiënt</span>.</small></div>
       <div class="instelling"><span>Extra lege vakken</span><div class="keuzes" data-instelling="leeg"></div></div>
       <div class="instelling"><span>Opdrachten</span><div class="keuzes" id="opdrachten"></div>
         <small>Het spel kiest telkens één van de aangeduide opdrachten. Duid er minstens één aan.</small></div>
       <div class="instelling"><span>Opdracht verschijnt</span><div class="keuzes" data-instelling="opdrachtNa"></div>
-        <small>Later tonen: de patiënt ziet eerst enkel de getallen en moet dan snel schakelen.</small></div>
+        <small>Later tonen: eerst zie je enkel de getallen, dan moet je snel schakelen.</small></div>
       <div class="instelling"><span>Opdracht wisselt</span><div class="keuzes" data-instelling="opdrachtWissel"></div></div>
       <div class="instelling"><span>Getallen wisselen</span><div class="keuzes" data-instelling="rasterWissel"></div>
         <small>Het raster blijft even groot, enkel de getallen en kleuren veranderen.</small></div>
@@ -351,7 +378,7 @@ function meetBord() {
   const extra = opdrachtVak.getBoundingClientRect();
   const beschikbaarB = staand ? ruimte.width - 32 : ruimte.width - extra.width - 28 - 32;
   const beschikbaarH = staand ? ruimte.height - extra.height - 18 - 32 : ruimte.height - 32;
-  const maat = Math.max(200, Math.floor(Math.min(beschikbaarB, beschikbaarH)));
+  const maat = Math.max(140, Math.floor(Math.min(beschikbaarB, beschikbaarH)));
   bord.style.width = bord.style.height = `${maat}px`;
   const vak = maat / instellingen.raster;
   bord.style.fontSize = `${Math.floor(vak * (instellingen.maxGetal === 100 ? 0.4 : 0.48))}px`;
