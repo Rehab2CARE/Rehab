@@ -131,7 +131,7 @@ Overzicht van de revalidatieprotocollen (VKB, enkelverstuiking) met hun fasen en
   daarna voor deze patiënt aanpassen. Het programma van de vorige fase wordt stopgezet (niet gewist).
 - **Terug naar de vorige fase** kan ook; het programma van die fase wordt dan opnieuw actief.
 - **Zichtbaar voor deze patiënt**: per onderdeel de standaard van de fase volgen, of aan/uit zetten voor deze patiënt.
-- De patiënt ziet bovenaan **Vandaag** een donkere band met "Fase 2 van 9", de titel en het doel in patiënttaal.
+- De patiënt ziet bovenaan **Vandaag** een donkere band met "Fase 2 van 8", de titel en het doel in patiënttaal.
   In **Mijn vooruitgang** staat waar hij naartoe werkt (de criteria in patiënttaal), in **Mijn oefeningen** zijn oefeningen, telkens enkel als dat zichtbaar staat.
   Drempels, testmethodes en je opmerkingen ziet een patiënt nooit (de databank geeft enkel patiëntteksten door).
 
@@ -143,6 +143,7 @@ Overzicht van de revalidatieprotocollen (VKB, enkelverstuiking) met hun fasen en
   Doe dit **voor** je versie 58 van de app online zet: zonder deze stap kan de app de protocollen niet laden.
 - Daarna, enkel voor VKB: plak `inhoud-vkb-patient.sql` (patiëntteksten, thema's en doelen per criterium).
   Dit bestand staat bewust **niet** in de openbare repo, net als de andere protocolinhoud.
+  Het voegt ook fase 1 en 2 samen (acht fasen in plaats van negen) en kan je maar één keer uitvoeren.
 
 ### Werken met criteria
 - In het paneel **Opvolging** van een patiënt zie je de voortgang ("5 van 7 voldaan") en tik je **Criteria bijhouden**.

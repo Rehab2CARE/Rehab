@@ -29,6 +29,7 @@ def data(op_weg=True):
         c(2, 'Kracht diepe kuitspier', 'Kracht', doel_soort='gewicht', doel_waarde=1.7),
         c(3, 'Je knie is <b>niet</b> gezwollen.', 'Rustige knie'),
         c(4, 'Pijn aan je knie', 'Rustige knie', doel_soort='waarde', doel_waarde=3, waarde_mock=1, eenheid_mock='/10', lager_beter_mock=True),
+        c(7, 'Je enkel buigen', 'Beweeglijkheid', doel_soort='verschil', doel_waarde=2, waarde_mock=1.5, eenheid_mock='cm'),
         c(5, 'Hoe voelt het idee om te joggen?', soort='samen'),
         c(6, 'DOEL VAN DE VOLGENDE FASE', 'Kracht', fase='fa3')]
     s['criterium_status'] = [{'traject_id': 't1', 'criterium_id': x, 'status': 'voldaan'} for x in ('c3', 'c4', 'c5')]
@@ -59,14 +60,16 @@ def main():
             expect(p.locator('.faseband h2')).to_have_text('Op weg naar: weer joggen')
             p.click('.snelrij[href="#/vooruitgang"]')
             expect(p.locator('.sloten > div')).to_have_count(2)
-            expect(p.locator('.sloten')).to_contain_text('2 van 4')  # tijd en "samen bespreken" tellen niet mee
+            expect(p.locator('.sloten')).to_contain_text('2 van 5')  # tijd en "samen bespreken" tellen niet mee
             expect(p.locator('.sloten')).to_contain_text('Nog 11 dagen')
-            assert p.locator('.doel-thema h3').all_text_contents() == ['Rustige knie', 'Kracht']
+            assert p.locator('.doel-thema h3').all_text_contents() == ['Rustige knie', 'Beweeglijkheid', 'Kracht']
             expect(p.locator('.doel-thema').first).to_contain_text('<b>niet</b>')  # tekst, geen opmaak
             expect(p.locator('.doel-thema').first).to_contain_text('doel: lager dan 3')
-            expect(p.locator('.doel-thema').nth(1)).to_contain_text('68 %')
-            expect(p.locator('.doel-thema').nth(1)).to_contain_text('nog geen meting')
-            expect(p.locator('.doel-thema').nth(1)).to_contain_text('doel 1,7 × je gewicht')
+            expect(p.locator('.doel-thema').nth(1)).to_contain_text('1,5 cm verschil')
+            expect(p.locator('.doel-thema').nth(1)).to_contain_text('doel: minder dan 2 cm')
+            expect(p.locator('.doel-thema').nth(2)).to_contain_text('68 %')
+            expect(p.locator('.doel-thema').nth(2)).to_contain_text('nog geen meting')
+            expect(p.locator('.doel-thema').nth(2)).to_contain_text('doel 1,7 × je gewicht')
             expect(p.locator('.doel-samen')).to_contain_text('Hoe voelt het idee')
             expect(p.locator('.traject li')).to_have_count(3)
             expect(p.locator('.traject li').nth(2)).to_contain_text('na 3 weken joggen')
@@ -94,7 +97,7 @@ def main():
             ctx, p = open_app(browser, s, 1024, 1366, 'camille@test.be')
             expect(p.locator('.tegel-patienten')).to_be_visible()
             p.goto(BASIS + '#/patienten/u-pat')
-            expect(p.locator('.opvolging .voortgang')).to_contain_text('2 van 4 voldaan')
+            expect(p.locator('.opvolging .voortgang')).to_contain_text('2 van 5 voldaan')
             expect(p.locator('.opvolging-volgende')).to_contain_text('week 17')
             p.click('#fase-vrij')
             expect(p.locator('#dialoog')).to_contain_text(tekst[3:])

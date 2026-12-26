@@ -17,10 +17,11 @@ alter table public.protocol_criteria add column if not exists doel_waarde numeri
 alter table public.protocol_criteria drop constraint if exists criteria_soort;
 alter table public.protocol_criteria add constraint criteria_soort check (soort in ('doel', 'tijd', 'samen'));
 -- lsi: aangedaan t.o.v. gezond in % · lsi_sport: idem, doel volgens het sportprofiel · symmetrie: laagste t.o.v. hoogste zijde in %
+-- verschil: verschil tussen beide zijden in de eenheid van de test, lager is beter (doel 2 = minder dan 2 cm)
 -- waarde: de meting zelf (aangedane zijde) · gewicht: kracht in N als veelvoud van het lichaamsgewicht · per_kg: meting per kg
 alter table public.protocol_criteria drop constraint if exists criteria_doel_soort;
 alter table public.protocol_criteria add constraint criteria_doel_soort
-  check (doel_soort in ('', 'lsi', 'lsi_sport', 'symmetrie', 'waarde', 'gewicht', 'per_kg'));
+  check (doel_soort in ('', 'lsi', 'lsi_sport', 'symmetrie', 'verschil', 'waarde', 'gewicht', 'per_kg'));
 
 alter table public.protocol_fasen add column if not exists wacht_patient text not null default '';
 
@@ -40,6 +41,7 @@ as $$
   select case
       when p_doel_soort in ('lsi', 'lsi_sport') then floor(case when x.lsi_omgekeerd then g / nullif(a, 0) else a / nullif(g, 0) end * 100)
       when p_doel_soort = 'symmetrie' then floor(least(a, g) / nullif(greatest(a, g), 0) * 100)
+      when p_doel_soort = 'verschil' then ceil(abs(g - a) * 10) / 10
       when p_doel_soort = 'waarde' then a
       when p_doel_soort = 'gewicht' then trunc(a / nullif(kg * 9.81, 0), 1)
       when p_doel_soort = 'per_kg' then trunc(a / nullif(kg, 0), 1)

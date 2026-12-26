@@ -21,6 +21,7 @@ function dagenTot(datum) {
 // Hoe een cijfer en zijn doel er in patiënttaal uitzien
 function cijferTekst(c, v) {
   if (['lsi', 'lsi_sport', 'symmetrie'].includes(c.doel_soort)) return `${getal(v)} %`;
+  if (c.doel_soort === 'verschil') return `${getal(v)} ${c.eenheid} verschil`;
   if (c.doel_soort === 'gewicht') return `${getal(v)} × je gewicht`;
   if (c.doel_soort === 'per_kg') return `${getal(v)} ${c.eenheid} per kg`;
   if (c.eenheid === 'herh.') return `${getal(v)} keer`;
@@ -32,13 +33,15 @@ function cijferTekst(c, v) {
 function cijferBlok(c, esc) {
   if (c.doel == null) return '';
   const gemeten = c.waarde != null;
-  const doel = c.lager_beter ? `doel: lager dan ${getal(c.doel)}` : `doel ${esc(cijferTekst(c, c.doel))}`;
+  const verschil = c.doel_soort === 'verschil';
+  const lager = c.lager_beter || verschil;
+  const doel = verschil ? `doel: minder dan ${getal(c.doel)} ${esc(c.eenheid)}` : lager ? `doel: lager dan ${getal(c.doel)}` : `doel ${esc(cijferTekst(c, c.doel))}`;
   const procent = ['lsi', 'lsi_sport', 'symmetrie'].includes(c.doel_soort);
   const top = procent ? 100 : Number(c.doel) * (c.doel_soort === 'waarde' ? 1 : 1.15);
   const deel = v => Math.max(0, Math.min(100, Number(v) / top * 100));
   return `<div class="doel-cijfer">
     <div class="doel-cijfer-kop">${gemeten ? `<b>${esc(cijferTekst(c, c.waarde))}</b>` : '<span>nog geen meting</span>'}<span>${doel}</span></div>
-    ${gemeten && !c.lager_beter ? `<div class="doel-balk" aria-hidden="true"><span style="width:${deel(c.waarde)}%"></span><i style="left:${deel(c.doel)}%"></i></div>` : ''}
+    ${gemeten && !lager ? `<div class="doel-balk" aria-hidden="true"><span style="width:${deel(c.waarde)}%"></span><i style="left:${deel(c.doel)}%"></i></div>` : ''}
   </div>`;
 }
 

@@ -17,7 +17,8 @@ let ctx = null;
 
 const SOORTEN = [['doel', 'Doel (telt mee)'], ['tijd', 'Tijd (telt niet mee, de patiënt ziet de datum)'], ['samen', 'Samen bespreken (telt niet mee)']];
 const DOEL_SOORTEN = [['', 'Geen cijfer, enkel de zin en een vinkje'], ['lsi', '% van het andere been (LSI)'], ['lsi_sport', '% van het andere been, doel volgens sportprofiel'],
-  ['symmetrie', '% symmetrie (laagste t.o.v. hoogste zijde)'], ['waarde', 'De gemeten waarde zelf'], ['gewicht', 'Aantal keer het lichaamsgewicht'], ['per_kg', 'Waarde per kg lichaamsgewicht']];
+  ['symmetrie', '% symmetrie (laagste t.o.v. hoogste zijde)'], ['verschil', 'Verschil tussen beide zijden (doel = minder dan)'],
+  ['waarde', 'De gemeten waarde zelf'], ['gewicht', 'Aantal keer het lichaamsgewicht'], ['per_kg', 'Waarde per kg lichaamsgewicht']];
 const telt = c => (c.soort || 'doel') === 'doel';
 const $ = sel => document.querySelector(sel);
 
@@ -743,6 +744,7 @@ function doelTekst(c) {
   if (!c.doel_soort) return '';
   if (c.doel_soort === 'lsi_sport') return 'patiënt ziet cijfer, doel volgens sportprofiel';
   if (c.doel_waarde == null) return '';
+  if (c.doel_soort === 'verschil') return `patiënt ziet cijfer, doel minder dan ${String(c.doel_waarde).replace('.', ',')} verschil`;
   const eenheid = { lsi: ' %', symmetrie: ' % symmetrie', gewicht: ' × lichaamsgewicht', per_kg: ' per kg' }[c.doel_soort] || '';
   return `patiënt ziet cijfer, doel ${String(c.doel_waarde).replace('.', ',')}${eenheid}`;
 }

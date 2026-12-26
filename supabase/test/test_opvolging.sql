@@ -11,6 +11,7 @@ insert into public.protocol_criteria (id, fase_id, volgorde, criterium, drempel,
   ('00000000-0000-0000-0002-000000000004', '00000000-0000-0000-0001-000000000001', 3, 'Kuit', 'GEHEIM', 'Kuit', '', 'doel', 'gewicht', 1.7, 'soleus'),
   ('00000000-0000-0000-0002-000000000005', '00000000-0000-0000-0001-000000000001', 4, 'Tijd', 'GEHEIM', 'Tijd', '', 'tijd', '', null, null),
   ('00000000-0000-0000-0002-000000000006', '00000000-0000-0000-0001-000000000001', 5, 'RSI', 'GEHEIM', 'Gevoel', '', 'samen', '', null, null),
+  ('00000000-0000-0000-0002-000000000008', '00000000-0000-0000-0001-000000000001', 6, 'Enkel', 'GEHEIM', 'Enkel', '', 'doel', 'verschil', 2, 'wblt'),
   ('00000000-0000-0000-0002-000000000007', '00000000-0000-0000-0001-000000000002', 0, 'Later', 'GEHEIM', 'VOLGENDE FASE', '', 'doel', '', null, null);
 insert into public.patient_trajecten (id, patient_id, protocol_id, startdatum, zijde, ingreep, sportprofiel) values
   ('00000000-0000-0000-0003-000000000001', '00000000-0000-0000-0000-00000000000d', 't-opv', '2026-10-07', 'L', 'Meniscus', 'Veld');
@@ -24,18 +25,20 @@ insert into public.metingen (testmoment_id, test_id, links, rechts, dubbeltaak) 
   ('00000000-0000-0000-0004-000000000001', 'quad-iso-60', 159.2, 200, null),
   ('00000000-0000-0000-0004-000000000002', 'quad-iso-60', 50, 200, '{"spel": "x"}'),
   ('00000000-0000-0000-0004-000000000001', 'dl-landing', 1250, 1000, null),
-  ('00000000-0000-0000-0004-000000000001', 'soleus', 1200, 1300, null);
+  ('00000000-0000-0000-0004-000000000001', 'soleus', 1200, 1300, null),
+  ('00000000-0000-0000-0004-000000000001', 'wblt', 8.55, 10.5, null);
 
 set role authenticated;
 select set_config('test.uid', '00000000-0000-0000-0000-00000000000d', false);
 do $$
 declare o jsonb := public.mijn_opvolging()->0;
 begin
-  assert (o->>'totaal')::int = 4 and (o->>'voldaan')::int = 1, 'enkel doelen tellen mee';
+  assert (o->>'totaal')::int = 5 and (o->>'voldaan')::int = 1, 'enkel doelen tellen mee';
   assert (o->'criteria'->0->>'waarde')::numeric = 79, 'LSI naar beneden afgerond, meting met dubbeltaak telt niet';
   assert (o->'criteria'->1->>'doel')::numeric = 100, 'doel volgens sportprofiel';
   assert (o->'criteria'->2->>'waarde')::numeric = 80, 'symmetrie: nooit meer dan 100 %';
   assert (o->'criteria'->3->>'waarde')::numeric = 1.5, 'veelvoud van het lichaamsgewicht';
+  assert (o->'criteria'->6->>'waarde')::numeric = 2.0 and o->'criteria'->6->>'eenheid' = 'cm', 'verschil naar boven afgerond: 1,95 is niet zomaar 1,9';
   assert o->'stappen'->0->>'vanaf' = '2026-10-21' and o->'stappen'->1->>'vanaf' = '2027-02-03', 'datums met verschuiving door de ingreep';
   assert o::text not like '%GEHEIM%' and o::text not like '%VOLGENDE FASE%', 'geen drempels, notities of doelen van een andere fase';
   begin
