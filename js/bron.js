@@ -11,7 +11,7 @@ export const isPatientCode = t => /^pt-[a-z0-9]{4,}$/i.test(String(t).trim());
 const BUCKET = 'fiches';
 let sb = null;
 
-export const contact = () => ({ naam: SUPABASE.CONTACT_NAAM || 'je kinesitherapeut', email: SUPABASE.CONTACT_EMAIL || '' });
+export const contact = () => ({ email: SUPABASE.CONTACT_EMAIL || '' });
 export const isIngesteld = () => !!(SUPABASE.URL && SUPABASE.ANON_KEY);
 
 // Leesbare foutmeldingen in plaats van technische
@@ -185,6 +185,20 @@ export async function patienten() {
 
 export async function wijzigPatient(id, velden) {
   return ok(await sb.from('patienten').update(velden).eq('id', id).select().single());
+}
+
+// Wie volgt de patiënt op, en onder welke naam kent de patiënt die (SQL 022)
+export async function therapeutVan(patientId) {
+  return ok(await sb.from('patienten').select('therapeut_id').eq('id', patientId).single()).therapeut_id;
+}
+export async function teamNamen() {
+  return ok(await sb.rpc('team_namen')) || [];
+}
+export async function zetWeergavenaam(naam) {
+  ok(await sb.rpc('zet_weergavenaam', { nieuwe_naam: naam }));
+}
+export async function mijnTherapeut() {
+  return ok(await sb.rpc('mijn_therapeut')) || '';
 }
 
 const ITEM_VELDEN = 'id, fiche_id, sets, herhalingen, frequentie, notitie, volgorde';
@@ -361,7 +375,7 @@ export async function sessiesSinds(datum) {
   const STUK = 1000;
   const uit = [];
   for (let van = 0; ; van += STUK) {
-    const rijen = ok(await sb.from('oefensessies').select('patient_id, datum, pijn, zwelling, stijfheid').gte('datum', datum)
+    const rijen = ok(await sb.from('oefensessies').select('id, patient_id, datum, pijn, zwelling, stijfheid, gezien_op').gte('datum', datum)
       .order('datum', { ascending: false }).order('id').range(van, van + STUK - 1));
     uit.push(...rijen);
     if (rijen.length < STUK) return uit;
@@ -374,6 +388,13 @@ export async function mijnSessies() {
 // Eén ingave per patiënt per dag: bestaat de dag al, dan wordt ze aangepast
 export async function bewaarSessie(velden) {
   return ok(await sb.from('oefensessies').upsert(velden, { onConflict: 'patient_id,datum' }).select().single());
+}
+// Het team heeft de signalen van deze dagen gezien. stand = laatste wijziging die de therapeut op het scherm had:
+// een dag die de patiënt daarna nog aanpaste, blijft "niet gezien". Wie en wanneer zet de databank zelf (SQL 022).
+export async function zetGezien(ids, stand) {
+  let vraag = sb.from('oefensessies').update({ gezien_op: new Date().toISOString() }).in('id', ids);
+  if (stand) vraag = vraag.lte('gewijzigd', stand);
+  ok(await vraag);
 }
 export async function wisSessie(id) {
   ok(await sb.from('oefensessies').delete().eq('id', id));

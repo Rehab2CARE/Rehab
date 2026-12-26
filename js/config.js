@@ -5,9 +5,9 @@
 // De "anon"/"publishable" sleutel mag publiek in de app staan: de beveiliging zit in de databank (RLS).
 // Zet hier NOOIT de "service_role"/"secret" sleutel.
 export const SUPABASE = {
-  // Contactpersoon bij een rood licht. Leeg mailadres = geen mailknop.
+  // Mailadres voor de knop bij een rood licht, voor alle patiënten hetzelfde. Leeg = geen mailknop.
+  // De naam bij een rood licht is die van de eigen therapeut (in de app: Instellingen → Naam voor patiënten).
   // Let op: dit bestand is openbaar. Een mailadres hier kan spam opleveren.
-  CONTACT_NAAM: 'Filip',
   CONTACT_EMAIL: '',
   URL: 'https://ozryhokmgushmlonnbdk.supabase.co',
   ANON_KEY: 'sb_publishable_J19653Q7pxExBRhT0334bA_YdhCUUEE',

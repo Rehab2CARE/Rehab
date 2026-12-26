@@ -7,7 +7,7 @@
 //            een pijngrafiek en de feedback. De app geeft geen advies: de kinesitherapeut beslist.
 
 import * as bron from './bron.js';
-import { kleuren, LICHT, GRENZEN } from './verkeerslicht.js';
+import { kleuren, ongezien, LICHT, GRENZEN, DRINGEND } from './verkeerslicht.js';
 
 let ctx = null;
 
@@ -119,7 +119,7 @@ export async function dagAanduiden(patientId, datum, bestaand, programmas, deel 
 export function bedankTekst(v, deel, verstuurd) {
   if (!verstuurd) return 'Bewaard op dit toestel. Nog niet verstuurd.';
   const zorg = (v.pijn != null && v.pijn > GRENZEN.pijnGroenMax) || v.zwelling === 'meer' || v.stijfheid === 'stijver';
-  return zorg ? `Bedankt. Je kinesitherapeut ziet hoe je ${deel} reageert en houdt er rekening mee.`
+  return zorg ? `Bedankt. Je kinesitherapeut leest dit, maar niet meteen. ${DRINGEND}`
     : v.gedaan === 'niet' ? 'Bewaard. Bedankt om het aan te duiden.' : 'Goed gedaan! Bewaard.';
 }
 
@@ -147,7 +147,7 @@ async function sessiesPaneel(box, p) {
   const metPijn = recent.filter(s => s.pijn != null);
   const gemPijn = metPijn.length ? metPijn.reduce((t, s) => t + s.pijn, 0) / metPijn.length : null;
   const licht = kleuren(sessies);
-  const signalen = recent.filter(s => licht.get(s.datum) && licht.get(s.datum).kleur !== 'groen');
+  const signalen = ongezien(sessies);
   const tel = k => recent.filter(s => licht.get(s.datum)?.kleur === k).length;
   const pijnpunten = [...sessies].filter(s => s.pijn != null).slice(0, 30).reverse();
 
@@ -158,11 +158,10 @@ async function sessiesPaneel(box, p) {
       <p class="hulp" style="font-size:.95rem">Laatste 14 dagen: <b>${geoefend} ${geoefend === 1 ? 'dag' : 'dagen'} geoefend</b>${niet ? ` · ${niet} niet geoefend` : ''}
         ${gemPijn != null ? ` · gemiddelde pijn <b>${gemPijn.toLocaleString('nl-BE', { maximumFractionDigits: 1 })}/10</b>` : ''}</p>
       ${licht.size ? `<p class="licht-telling">${['groen', 'oranje', 'rood'].map(k => `<span><i class="licht-bol licht-${k}"></i> ${tel(k)} ${LICHT[k].naam.toLowerCase()}</span>`).join('')}<span class="hulp">laatste 14 dagen</span></p>` : ''}
-      ${signalen.length ? `<div class="signaal ${signalen.some(s => licht.get(s.datum).kleur === 'rood') ? 'signaal-rood' : ''}"><b>Let op:</b> ${signalen.slice(0, 4).map(s => {
-        const l = licht.get(s.datum);
-        return `<i class="licht-bol licht-${l.kleur}"></i> ${esc(datumKort(s.datum))}: ${esc(l.redenen.join(', '))}`;
-      }).join(' · ')}
-        <span class="hulp">(verkeerslicht: zie de stopregels van het protocol)</span></div>` : ''}`}
+      ${signalen.length ? `<div class="signaal ${signalen.some(l => l.kleur === 'rood') ? 'signaal-rood' : ''}" id="nieuwe-signalen"><b>Nog niet gezien:</b> ${signalen.map(l =>
+        `<i class="licht-bol licht-${l.kleur}"></i> ${esc(datumKort(l.datum))}: ${esc(l.redenen.join(', '))}`).join(' · ')}
+        <span class="hulp">(verkeerslicht: zie de stopregels van het protocol)</span>
+        <div class="knoppen"><button type="button" class="knop knop-plat" id="signalen-gezien">Gezien</button></div></div>` : ''}`}
       <div class="sessie-raster">
         <div class="kal-vak"></div>
         ${pijnpunten.length >= 2 ? '<div><div class="grafiek-vlak grafiek-klein"><canvas id="pijn-grafiek"></canvas></div><p class="hulp">Pijn (0–10) bij het oefenen</p></div>' : ''}
@@ -180,6 +179,16 @@ async function sessiesPaneel(box, p) {
       </table></div>
       ${sessies.length > 12 ? `<p class="hulp">${sessies.length - 12} oudere ingaven niet getoond.</p>` : ''}` : ''}
     </div>`;
+
+  // Enkel wat hier op het scherm staat: past de patiënt een dag intussen aan, dan blijft die "niet gezien"
+  box.querySelector('#signalen-gezien')?.addEventListener('click', async e => {
+    e.target.disabled = true;
+    try {
+      const stand = sessies.map(s => s.gewijzigd).filter(Boolean).sort().pop();
+      await bron.zetGezien(signalen.map(l => l.id), stand);
+      await sessiesPaneel(box, p);
+    } catch (fout) { ctx.melding(fout.message); e.target.disabled = false; }
+  });
 
   koppelKalender(box.querySelector('.kal-vak'), () => sessies, { verschuiving: 0, klikbaar: false });
 

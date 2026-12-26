@@ -9,7 +9,7 @@ export const GRENZEN = {
   pijnRoodMin: 6,   // pijn 6/10 of meer: rood (4–5 = oranje)
   venster: 2,       // ingaven die hoogstens zoveel dagen uit elkaar liggen, tellen als "blijft hangen"
   recent: 3,        // het verkeerslicht bovenaan tonen als de laatste feedback hoogstens zoveel dagen oud is
-  team: 14          // de therapeut ziet een signaal langer in de patiëntenlijst, tot er nieuwe feedback is
+  terugkijk: 90     // zoveel dagen ver zoekt de app voor de therapeut naar signalen die nog niet gezien zijn
 };
 
 export const LICHT = {
@@ -39,9 +39,12 @@ function basis(s) {
 // Map datum → { kleur, redenen } voor alle ingaven met pijn of zwelling.
 // Bovenop de kleur per dag: rood als een signaal blijft hangen (twee keer na elkaar oranje of erger
 // binnen GRENZEN.venster dagen) of als de pijn drie ingaven na elkaar stijgt.
+// Gemelde zwelling of stijfheid blijft oranje tot de patiënt beterschap meldt: "zoals de vorige keer" na "meer"
+// (of niets invullen) betekent niet dat het weg is. Op zich wordt dat nooit rood.
 export function kleuren(sessies) {
   const lijst = [...sessies].filter(s => basis(s)).sort((a, b) => a.datum.localeCompare(b.datum));
   const uit = new Map();
+  let gezwollen = false, stijf = false;
   lijst.forEach((s, i) => {
     const b = basis(s);
     const v = lijst[i - 1];
@@ -54,6 +57,13 @@ export function kleuren(sessies) {
       && s.pijn > v.pijn && v.pijn > vv.pijn) {
       b.kleur = 'rood'; if (!b.redenen.includes('pijn stijgt')) b.redenen.push('pijn stijgt');
     }
+    if (s.zwelling === 'meer') gezwollen = true;
+    else if (['minder', 'geen'].includes(s.zwelling)) gezwollen = false;
+    else if (gezwollen) b.redenen.push('zwelling nog niet beter');
+    if (s.stijfheid === 'stijver') stijf = true;
+    else if (s.stijfheid === 'beter') stijf = false;
+    else if (stijf) b.redenen.push('stijfheid nog niet beter');
+    if (b.kleur === 'groen' && (gezwollen || stijf)) b.kleur = 'oranje';
     uit.set(s.datum, b);
   });
   return uit;
@@ -67,19 +77,28 @@ export function huidigLicht(sessies, vandaag, venster = GRENZEN.recent) {
   return { datum: laatste, ...k.get(laatste) };
 }
 
+// Signalen die het team nog niet gezien heeft (oranje of rood), nieuwste eerst: [{ id, datum, kleur, redenen }]
+export function ongezien(sessies) {
+  const k = kleuren(sessies);
+  return sessies.filter(s => !s.gezien_op && k.has(s.datum) && k.get(s.datum).kleur !== 'groen')
+    .map(s => ({ id: s.id, datum: s.datum, ...k.get(s.datum) })).sort((a, b) => b.datum.localeCompare(a.datum));
+}
+
 // Teksten voor de patiënt: beschrijvend, zonder behandeladvies.
+export const DRINGEND = 'Dringend? Bel, en wacht niet op een reactie in de app.';
 export function patientTekst(kleur, deel = 'knie', contact = 'je kinesitherapeut') {
   const je = `je ${deel}`;
   const Je = `Je ${deel}`;
   return {
     groen: { titel: `${Je} verdraagt de oefeningen goed`, uitleg: `Weinig of geen pijn (0–${GRENZEN.pijnGroenMax}/10), geen extra zwelling en niet stijver.` },
-    oranje: { titel: `${Je} geeft een licht signaal`, uitleg: `Wat meer pijn (${GRENZEN.pijnGroenMax + 1}–${GRENZEN.pijnRoodMin - 1}/10), wat meer zwelling, of ${je} is stijver. Kijk morgen opnieuw hoe ${je} reageert. Je kinesitherapeut leest mee.` },
-    rood: { titel: `${Je} krijgt te veel belasting`, uitleg: `Veel pijn (${GRENZEN.pijnRoodMin}/10 of meer), of pijn, zwelling of stijfheid die blijft hangen of toeneemt. Neem contact op met ${contact}.` }
+    oranje: { titel: `${Je} geeft een licht signaal`, uitleg: `Wat meer pijn (${GRENZEN.pijnGroenMax + 1}–${GRENZEN.pijnRoodMin - 1}/10), wat meer zwelling, of ${je} is stijver, of dat is nog niet beter. Kijk morgen opnieuw hoe ${je} reageert. Je kinesitherapeut leest mee, maar niet meteen. ${DRINGEND}` },
+    rood: { titel: `${Je} krijgt te veel belasting`, uitleg: `Veel pijn (${GRENZEN.pijnRoodMin}/10 of meer), of pijn, zwelling of stijfheid die blijft hangen of toeneemt. Neem contact op met ${contact}. ${DRINGEND}` }
   }[kleur];
 }
 
 // Redenen in patiënttaal, bv. "pijn 4/10 · meer zwelling · al de tweede keer na elkaar"
 export function redenenPatient(redenen) {
-  const taal = { 'blijft hangen': 'al de tweede keer na elkaar', 'pijn stijgt': 'de pijn neemt toe', stijver: 'stijver dan de vorige keer' };
+  const taal = { 'blijft hangen': 'al de tweede keer na elkaar', 'pijn stijgt': 'de pijn neemt toe', stijver: 'stijver dan de vorige keer',
+    'zwelling nog niet beter': 'je meldde nog niet dat de zwelling beter is', 'stijfheid nog niet beter': 'je meldde nog niet dat de stijfheid beter is' };
   return redenen.map(r => taal[r] || r).join(' · ');
 }
