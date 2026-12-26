@@ -131,7 +131,7 @@ Overzicht van de revalidatieprotocollen (VKB, enkelverstuiking) met hun fasen en
   daarna voor deze patiënt aanpassen. Het programma van de vorige fase wordt stopgezet (niet gewist).
 - **Terug naar de vorige fase** kan ook; het programma van die fase wordt dan opnieuw actief.
 - **Zichtbaar voor deze patiënt**: per onderdeel de standaard van de fase volgen, of aan/uit zetten voor deze patiënt.
-- De patiënt ziet bovenaan **Vandaag** een donkere band met "Fase 2 van 9", de titel en het doel in patiënttaal.
+- De patiënt ziet bovenaan **Vandaag** een donkere band met "Fase 2 van 8", de titel en het doel in patiënttaal.
   In **Mijn vooruitgang** staat waar hij naartoe werkt (de criteria in patiënttaal), in **Mijn oefeningen** zijn oefeningen, telkens enkel als dat zichtbaar staat.
   Drempels, testmethodes en je opmerkingen ziet een patiënt nooit (de databank geeft enkel patiëntteksten door).
 
@@ -139,6 +139,11 @@ Overzicht van de revalidatieprotocollen (VKB, enkelverstuiking) met hun fasen en
 
 ### Eenmalig instellen in Supabase
 - **SQL Editor**: plak `supabase/migraties/007_criteriumstatus.sql` en klik **Run**.
+- Doe hetzelfde met `supabase/migraties/023_criteria_patient.sql` (thema's, cijfers en vroegste datums voor de patiënt).
+  Doe dit **voor** je versie 58 van de app online zet: zonder deze stap kan de app de protocollen niet laden.
+- Daarna, enkel voor VKB: plak `inhoud-vkb-patient.sql` (patiëntteksten, thema's en doelen per criterium).
+  Dit bestand staat bewust **niet** in de openbare repo, net als de andere protocolinhoud.
+  Het voegt ook fase 1 en 2 samen (acht fasen in plaats van negen) en kan je maar één keer uitvoeren.
 
 ### Werken met criteria
 - In het paneel **Opvolging** van een patiënt zie je de voortgang ("5 van 7 voldaan") en tik je **Criteria bijhouden**.
@@ -146,8 +151,20 @@ Overzicht van de revalidatieprotocollen (VKB, enkelverstuiking) met hun fasen en
   Bij **Niet voldaan** toont de app wat je volgens het protocol doet bij niet halen. Met **✕** wis je de status.
 - Bovenaan kies je een andere fase om ook vroegere fasen na te kijken.
 - Bij **Fase vrijgeven** zegt de app hoeveel criteria nog niet voldaan zijn. Jij beslist.
-- De patiënt ziet (als criteria zichtbaar staan) een voortgangsbalk en een vinkje bij wat behaald is.
+- De patiënt ziet (als criteria zichtbaar staan) hoeveel doelen behaald zijn en een vinkje bij wat behaald is.
   N.v.t. telt niet mee en wordt niet getoond. Je notities ziet een patiënt nooit.
+- Een cijfer vinkt een doel **niet** vanzelf af: jij zet het criterium op **Voldaan**.
+
+### Wat de patiënt ziet in Mijn vooruitgang
+- **Doelen per thema** (Rustige knie, Beweeglijkheid, Kracht …), enkel van de huidige fase.
+- **Zijn cijfer naast het doel**, bv. 68 % met een streepje bij 80 %. Het cijfer is de laatste gekoppelde meting en is enkel
+  zichtbaar als ook **Testresultaten** voor die patiënt aan staat. Zonder meting staat er "nog geen meting".
+- **Dit bespreken we samen**: bv. vragenlijsten. Die tellen niet mee als doel.
+- **Jouw traject**: alle fasen met "ten vroegste vanaf", berekend uit de operatiedatum, de ondergrens en de bijkomende ingreep.
+- Bij VKB heet een fase **"Op weg naar: …"**: de activiteit (bv. joggen) mag pas als de doelen van die fase behaald zijn.
+  De ondergrens hoort dan bij de **huidige** fase, en daarop controleert de app ook bij **Fase vrijgeven**.
+- Aanpassen: **Protocollen → fase → Criterium wijzigen** (thema, soort, cijfer en doel) en **Fasegegevens wijzigen**
+  (ondergrens en een extra voorwaarde, bv. "na 3 weken joggen").
 
 ## Testresultaten en LSI (stap 4)
 
@@ -355,7 +372,8 @@ python3 -m http.server 8765 &
 python3 test/test_app.py         # hele app: lokale en gedeelde modus (met nagebootste server)
 python3 test/test_bron_echt.py   # echte Supabase-bibliotheek tegen nagebootste server
 python3 test/test_patient.py     # patiëntweergave op gsm en iPad
+python3 test/test_criteria.py    # criteria per thema, cijfers, vroegste datums en fase vrijgeven
 ```
 
 De databankregels (rollen en RLS) testen kan in een lokale Postgres: `supabase/test/stub_supabase.sql`,
-daarna de migraties, daarna `supabase/test/test_rls.sql`.
+daarna de migraties, daarna `supabase/test/test_rls.sql` en `supabase/test/test_opvolging.sql`.

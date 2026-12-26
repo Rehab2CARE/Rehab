@@ -214,6 +214,7 @@ def main():
         pp.evaluate("() => { const s = JSON.parse(localStorage.getItem('mock-server')); s.sessies.forEach(x => { x.gewijzigd = '2026-01-01T00:00:00Z'; }); localStorage.setItem('mock-server', JSON.stringify(s)); }")
         pp.reload()
         expect(pp.locator('#nieuwe-signalen')).to_contain_text('pijn 8/10')
+        pp.wait_for_timeout(1000)  # na het starten tekent de app nog eens opnieuw (werkBij): anders staat de aanpassing al op het scherm
         pp.evaluate(pas_aan, [9, '2026-01-02T00:00:00Z'])
         pp.click('#signalen-gezien')
         expect(pp.locator('#nieuwe-signalen')).to_contain_text('pijn 9/10')
