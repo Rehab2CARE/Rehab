@@ -122,6 +122,9 @@ do $$ begin
 end $$;
 select set_config('test.uid', '00000000-0000-0000-0000-00000000000d', false);
 do $$ begin
+  assert (select count(*) from public.patienten) = 1 and (select not games from public.patienten), 'patiënt leest enkel zijn eigen rij; games standaard uit (024)';
+  update public.patienten set games = true;
+  assert (select not games from public.patienten), 'patiënt kan de games niet zelf aanzetten';
   assert public.mijn_therapeut() = 'Camille', 'patiënt leest de weergavenaam van zijn therapeut';
   assert (select count(*) from public.team_namen()) = 0, 'patiënt ziet geen teamnamen';
   begin

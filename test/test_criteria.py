@@ -19,6 +19,7 @@ def data(op_weg=True):
     s['profielen'].append({'id': 'u-pat', 'email': mail, 'naam': 'Test', 'rol': 'patient'})
     s['wachtwoorden'][mail] = 'geheim123'
     s['patienten'] = [{'id': 'u-pat', 'code': 'PT-TEST22', 'naam': 'Test', 'therapeut_id': 'u-camille'}]
+    s['patienten'][0]['games'] = True
     s['protocollen'] = [{'id': 'pr', 'naam': 'Testprotocol knie', 'volgorde': 0, 'instellingen': {'op_weg_naar': op_weg, 'verschuivingen': {'Geen': [0, 0, 0], 'Meniscus': [0, 4, 4]}}}]
     s['fasen'] = [{'id': f'fa{n}', 'protocol_id': 'pr', 'nummer': n, 'titel': f'Klinisch {n}', 'titel_patient': t, 'doel_patient': 'Uitleg', 'ondergrens_weken': w, 'wacht_patient': x, 'zichtbaar': {}}
                   for n, t, w, x in ((1, 'Stappen', None, ''), (2, 'Weer joggen', 13, ''), (3, 'Springen op twee benen', 13, 'na 3 weken joggen'))]
@@ -130,6 +131,28 @@ def main():
             assert not p.evaluate("document.body.classList.contains('spel-modus')")
             ctx.close()
         stap('patiënt: de drie games op gsm en iPad, zonder onderbreking door het bijwerken')
+
+        # Games per patiënt: standaard uit, de therapeut zet ze aan
+        s = data(); del s['patienten'][0]['games']
+        ctx, p = open_app(browser, s, 390, 844, 'PT-TEST22')
+        expect(p.locator('.snelrij[href="#/vooruitgang"]')).to_be_visible()
+        p.wait_for_timeout(800)
+        expect(p.locator('.snelrij[href="#/games"]')).to_have_count(0)
+        p.goto(BASIS + '#/games/ballen')
+        expect(p.locator('h1', has_text='Vandaag')).to_be_visible()
+        expect(p.locator('iframe.spel')).to_have_count(0)
+        ctx.close()
+        ctx, p = open_app(browser, s, 1024, 1366, 'camille@test.be')
+        expect(p.locator('.tegel-patienten')).to_be_visible()
+        p.goto(BASIS + '#/patienten/u-pat')
+        expect(p.locator('#games-aan')).not_to_be_checked()
+        p.wait_for_timeout(1000)  # het scherm tekent na het starten nog eens opnieuw
+        p.locator('#games-aan').check()
+        p.wait_for_function("JSON.parse(localStorage.getItem('mock-server')).patienten[0].games === true")
+        p.reload()
+        expect(p.locator('#games-aan')).to_be_checked()
+        ctx.close()
+        stap('games: standaard uit, per patiënt aan te zetten')
 
         # Therapeut: de ondergrens hoort bij de huidige stap, met de verschuiving van de ingreep
         for op_weg, tekst in ((True, 'De biologische ondergrens voor fase 2 is week 17'), (False, 'De biologische ondergrens voor fase 3 is week 17')):

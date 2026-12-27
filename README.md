@@ -60,6 +60,7 @@ andere weg geen fiches te zien. De bestanden staan in een privé-opslag (bucket 
    Plak de inhoud van `supabase/functions/patient-account/index.ts` en klik **Deploy**.
    Zet **Verify JWT** uit. De functie kijkt zelf na of wie haar oproept aangemeld is als therapeut of beheerder.
    De geheime sleutel staat automatisch in Supabase; die hoef je nergens in te vullen.
+3. **SQL Editor**: plak `supabase/migraties/024_games_per_patient.sql` en klik **Run** (games per patiënt aan of uit).
 
 ### Werken met patiënten
 - Zet **Beheer** aan. Op het startscherm verschijnt de tegel **Patiënten** (patiëntgegevens zijn enkel in Beheer te zien,
@@ -265,7 +266,8 @@ De spellen staan niet in Beheer, want het zijn kleine programma's en geen fiches
 - Een spel zonder bestand (`"bestand": null`) verschijnt als **Binnenkort**.
 - De spelbestanden zelf komen in de map `games/`.
 - Een nieuw spel ook toevoegen aan de lijst in `sw.js`, zodat het zonder internet werkt.
-- **Patiënten** vinden de spellen onderaan **Vandaag**, bij **Games**, op gsm en iPad. Ze krijgen er een eigen uitleg en het advies
+- **Per patiënt aan of uit**: open de patiënt (Beheer → Patiënten) en vink **Games voor deze patiënt** aan. Standaard uit (SQL 024).
+- **Patiënten** met die schakelaar aan vinden de spellen onderaan **Vandaag**, bij **Games**, op gsm en iPad. Ze krijgen er een eigen uitleg en het advies
   om zittend of rustig staand te spelen. Hun scores worden niet bewaard.
 - Een spel opent schermvullend onder de bovenbalk. Met **Terug** ga je terug naar de lijst.
 

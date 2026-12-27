@@ -201,6 +201,14 @@ export async function mijnTherapeut() {
   return ok(await sb.rpc('mijn_therapeut')) || '';
 }
 
+// Ziet de patiënt de games (SQL 024)? gamesVan voor het team, mijnGames voor de aangemelde patiënt (RLS geeft enkel de eigen rij)
+export async function gamesVan(patientId) {
+  return !!ok(await sb.from('patienten').select('games').eq('id', patientId).single()).games;
+}
+export async function mijnGames() {
+  return !!ok(await sb.from('patienten').select('games').maybeSingle())?.games;
+}
+
 const ITEM_VELDEN = 'id, fiche_id, sets, herhalingen, frequentie, notitie, volgorde';
 const FICHE_VELDEN = 'id, titel, omschrijving, soort, bestand_pad, mime, bestandsnaam, tekst, bijgewerkt';
 

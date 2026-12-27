@@ -358,6 +358,7 @@ body.kiesmodus .kies[aria-pressed="true"] { background: var(--accent-sterk); col
 /* Opvolging: protocollen */
 
 .label-concept { background: #fdf0d5; color: #8a5a00; }
+#games-vak:not(:empty) { margin: 0 0 20px; max-width: 560px; }
 .schakelaars { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
 .schakelaar { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border: 1px solid var(--rand); border-radius: 4px; cursor: pointer; min-height: var(--min-knop); }
 .schakelaar input { width: 26px; height: 26px; margin: 2px 0 0; accent-color: var(--hoofdkleur); flex-shrink: 0; }

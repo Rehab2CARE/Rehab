@@ -269,6 +269,7 @@ async function patientScherm(pid, thuis) {
       <button class="knop knop-plat" id="nieuwe-code">Nieuwe toegangscode</button>
       <button class="knop knop-gevaar" id="verwijder">Patiënt verwijderen</button>
     </div>
+    <div id="games-vak"></div>
     <section class="strook" id="strook-opvolging"><div id="opvolging"><p class="ondertitel">Opvolging laden…</p></div></section>
     <nav class="sprongen tegels-strook" aria-label="Onderdelen van de patiënt">
       ${STROKEN.map(x => `<button type="button" class="knop knop-plat" data-strook="${x.id}" aria-expanded="false" aria-controls="strook-${x.id}">${x.titel}</button>`).join('')}
@@ -289,6 +290,7 @@ async function patientScherm(pid, thuis) {
     <section class="strook" id="strook-sessies" hidden><div id="sessies-vak"><p class="ondertitel">Oefensessies laden…</p></div></section>`;
 
   toonTherapeutVan(pid);
+  toonGamesVan(pid);
   if (ctx.opvolgingVoor) ctx.opvolgingVoor($('#opvolging'), p, () => patientScherm(pid, thuis));
   else $('#opvolging').innerHTML = '';
 
@@ -374,6 +376,24 @@ async function toonTherapeutVan(pid) {
   vak.querySelector('#overnemen')?.addEventListener('click', async () => {
     try { await bron.wijzigPatient(pid, { therapeut_id: ctx.profielId() }); if (vak.isConnected) await toonTherapeutVan(pid); }
     catch (e) { ctx.melding(e.message); }
+  });
+}
+
+// Schakelaar: ziet deze patiënt de games op zijn startscherm?
+async function toonGamesVan(pid) {
+  const vak = $('#games-vak');
+  if (!ctx.spellen().length) return;
+  let aan;
+  try { aan = await bron.gamesVan(pid); }
+  catch { vak.innerHTML = '<p class="hulp">Of deze patiënt de games ziet, kon niet geladen worden (staat 024_games_per_patient.sql in Supabase?).</p>'; return; }
+  vak.innerHTML = `<label class="schakelaar"><input type="checkbox" id="games-aan" ${aan ? 'checked' : ''}>
+    <span><b>Games voor deze patiënt</b><br><span class="hulp">De patiënt ziet onderaan Vandaag: ${ctx.spellen().map(g => ctx.esc(g.titel)).join(', ')}.</span></span></label>`;
+  vak.querySelector('#games-aan').addEventListener('change', async e => {
+    const vink = e.target;
+    vink.disabled = true;
+    try { await bron.wijzigPatient(pid, { games: vink.checked }); ctx.melding(vink.checked ? 'Games staan aan voor deze patiënt.' : 'Games staan uit voor deze patiënt.'); }
+    catch (fout) { vink.checked = !vink.checked; ctx.melding(fout.message); }
+    vink.disabled = false;
   });
 }
 
@@ -549,6 +569,7 @@ let opvolging = [];  // per actief traject: fase, titel, doel, criteria, zichtba
 let resultaten = []; // testresultaten (enkel als zichtbaar), uit mijn_testresultaten()
 let sessies = [];    // eigen oefenkalender (een ingave per dag)
 let therapeut = '';  // naam van de eigen therapeut ('' = niet ingesteld)
+let games = false;    // mag deze patiënt de spellen zien (per patiënt aan te zetten door het team)
 let schemas = [];    // oefenschema's (data/schema-*.json) die met de weken na de operatie meegaan
 const kalOpties = { verschuiving: 0, klikbaar: true };
 
@@ -567,6 +588,7 @@ export async function startPatient() {
   resultaten = (await db.get('mijnTestresultaten')) || [];
   sessies = (await db.get('mijnSessies')) || [];
   therapeut = (await db.get('mijnTherapeut')) || '';
+  games = !!(await db.get('mijnGames'));
   await laadWachtrij();
   schemas = await laadSchemas();
   window.addEventListener('hashchange', () => { toonPatient(); window.scrollTo(0, 0); });
@@ -603,7 +625,7 @@ const wachtMelding = () => {
 };
 
 // Alle persoonlijke gegevens van de patiënt op dit toestel (de fiches zelf zijn niet persoonlijk)
-const PATIENT_SLEUTELS = ['mijnProgrammas', 'mijnOpvolging', 'mijnTestresultaten', 'mijnSessies', 'mijnTherapeut', 'mijnEigenaar', WACHTRIJ_SLEUTEL];
+const PATIENT_SLEUTELS = ['mijnProgrammas', 'mijnOpvolging', 'mijnTestresultaten', 'mijnSessies', 'mijnTherapeut', 'mijnGames', 'mijnEigenaar', WACHTRIJ_SLEUTEL];
 async function wisPatientKopie() {
   for (const s of PATIENT_SLEUTELS) await db.del(s);
   await laadWachtrij();
@@ -625,6 +647,7 @@ async function werkPatientBij() {
       await db.put('mijnSessies', sessies);
     } catch { /* nog geen oefensessies in de databank */ }
     try { therapeut = await bron.mijnTherapeut(); await db.put('mijnTherapeut', therapeut); } catch { /* nog niet in de databank (022) */ }
+    try { games = await bron.mijnGames(); await db.put('mijnGames', games); } catch { /* nog niet in de databank (024) */ }
     // Bestanden van de fiches lokaal bewaren, zodat het programma ook zonder internet werkt
     const nodig = new Set();
     for (const g of nieuw) for (const it of g.programma_items || []) {
@@ -652,7 +675,7 @@ function toonPatient() {
   const delen = ctx.pad();
   document.body.classList.remove('spel-modus', 'spel-bezig');
   if (!(delen[0] === 'games' && delen[1])) ctx.volScherm(false);
-  if (delen[0] === 'games' && ctx.spellen().length) {
+  if (delen[0] === 'games' && games && ctx.spellen().length) {
     document.title = 'Games';
     return ctx.toonGames(delen[1]);
   }
@@ -750,7 +773,7 @@ function toonMijnProgramma(pagina = null) {
     const aantalTesten = resultaten.reduce((t, r) => t + (r.tests || []).length, 0);
     const rij = (sleutel, sub) => beschikbaar[sleutel] ? `<li><a class="snelrij" href="#/${sleutel}">
       <span><b>${PAGINAS[sleutel]}</b><span class="hulp">${sub}</span></span><span class="snelrij-pijl" aria-hidden="true">›</span></a></li>` : '';
-    const gamesRij = ctx.spellen().length ? `<li><a class="snelrij" href="#/games">
+    const gamesRij = games && ctx.spellen().length ? `<li><a class="snelrij" href="#/games">
       <span><b>Games</b><span class="hulp">Train je concentratie, reactie en geheugen</span></span><span class="snelrij-pijl" aria-hidden="true">›</span></a></li>` : '';
     const thuis = [
       ...zichtbaar.map(g => ({ titel: g.titel, kaarten: programmaKaarten(g, esc) })),
