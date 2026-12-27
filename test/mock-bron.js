@@ -199,6 +199,8 @@ export async function teamNamen() {
   return s.profielen.filter(p => ['therapeut', 'beheerder'].includes(p.rol)).map(p => ({ id: p.id, naam: p.naam, weergavenaam: p.weergavenaam || '' }));
 }
 export async function zetWeergavenaam(naam) { const s = server(); team(s); s.profielen.find(p => p.id === sessie().user.id).weergavenaam = naam.trim().slice(0, 60); schrijfServer(s); }
+export async function gamesVan(pid) { const s = server(); team(s); return !!s.patienten.find(x => x.id === pid).games; }
+export async function mijnGames() { return !!(server().patienten || []).find(x => x.id === sessie().user.id)?.games; }
 export async function mijnTherapeut() {
   const s = server(); const t = (s.patienten || []).find(x => x.id === sessie().user.id)?.therapeut_id;
   return s.profielen.find(p => p.id === t)?.weergavenaam || '';

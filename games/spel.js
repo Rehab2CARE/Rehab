@@ -1,6 +1,9 @@
 // Gedeelde hulpfuncties voor alle spellen: instellingen (localStorage), keuzeknoppen,
 // schermwissel, aftellen en een piep via WebAudio (start pas na een tik, zoals iOS vraagt).
 
+// Speelt een patiënt zelf (patiëntscherm van de app), dan een andere uitleg tonen: .enkel-team en .enkel-patient in spel.css
+try { document.documentElement.classList.toggle('voor-patient', window.parent.document.body.classList.contains('patient-modus')); } catch { /* ander domein */ }
+
 export function laadInstellingen(sleutel, standaard) {
   try {
     const opgeslagen = JSON.parse(localStorage.getItem(sleutel) || '{}');
@@ -59,6 +62,8 @@ export function volSchermUit() {
 
 export function toonScherm(id) {
   if (id === 'start') volSchermUit();
+  // Op een liggende gsm verbergt de app haar balk tijdens het spelen (style.css): een iPhone kent geen volledig scherm
+  try { window.parent.document.body.classList.toggle('spel-bezig', id !== 'start' && id !== 'resultaat'); } catch { /* ander domein */ }
   document.querySelectorAll('.scherm').forEach(s => { s.hidden = s.id !== id; });
 }
 
