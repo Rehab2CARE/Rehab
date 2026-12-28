@@ -366,6 +366,8 @@ export async function zetCriteriumStatus(tid, cid, v) {
   if (r) Object.assign(r, v); else s.criterium_status.push({ id: id(), traject_id: tid, criterium_id: cid, notitie: '', ...v });
   schrijfServer(s);
 }
+export async function zetCriteriumStatussen(tid, rijen) { for (const { criterium_id, ...v } of rijen) await zetCriteriumStatus(tid, criterium_id, v); }
+export async function wisCriteriumStatussen(tid, cids) { for (const cid of cids) await wisCriteriumStatus(tid, cid); }
 export async function wisCriteriumStatus(tid, cid) { const s = server(); team(s); s.criterium_status = (s.criterium_status || []).filter(x => !(x.traject_id === tid && x.criterium_id === cid)); schrijfServer(s); }
 
 export async function maakCriterium(v) { const s = server(); team(s); const c = { id: id(), testmethode: '', drempel: '', niveau: '', bron: '', bij_niet_halen: '', patient_tekst: '', patient_concept: true, ...v }; s.criteria.push(c); schrijfServer(s); return { ...c }; }

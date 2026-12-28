@@ -154,6 +154,43 @@ def main():
         ctx.close()
         stap('games: standaard uit, per patiënt aan te zetten')
 
+        # Alle doelen in één keer afvinken, met bevestiging bij "niet voldaan" en ongedaan maken
+        s = data()
+        s['criterium_status'] += [{'traject_id': 't1', 'criterium_id': 'c1', 'status': 'niet_voldaan', 'datum': '2026-01-05', 'notitie': 'LSI 68'},
+                                  {'traject_id': 't1', 'criterium_id': 'c7', 'status': 'nvt'}]
+        ctx, p = open_app(browser, s, 1024, 1366, 'camille@test.be')
+        expect(p.locator('.tegel-patienten')).to_be_visible()
+        status = lambda: {x['criterium_id']: x for x in p.evaluate("JSON.parse(localStorage.getItem('mock-server')).criterium_status")}
+        voor = status()
+        p.goto(BASIS + '#/patienten/u-pat/criteria/2')
+        expect(p.locator('.voortgang')).to_contain_text('2 van 4 voldaan')
+        p.wait_for_timeout(1000)
+        p.click('[data-afvinken=alles]')
+        expect(p.locator('#dialoog')).to_contain_text('1 doel staat nu op “Niet voldaan”')
+        p.click('#dialoog-annuleer')
+        assert status() == voor
+        p.click('[data-afvinken=alles]'); p.click('#dialoog-ok')
+        expect(p.locator('.voortgang')).to_contain_text('4 van 4 voldaan')
+        expect(p.locator('[data-afvinken=alles]')).to_have_count(0)
+        na = status()
+        assert (na['c1']['status'], na['c1']['notitie'], na['c1']['datum']) == ('voldaan', 'LSI 68', date.today().isoformat()), na['c1']
+        assert na['c2']['status'] == 'voldaan' and na['c7']['status'] == 'nvt' and 'c0' not in na and 'c6' not in na
+        p.click('[data-afvinken=herstel]')
+        expect(p.locator('.voortgang')).to_contain_text('2 van 4 voldaan')
+        na = status()
+        assert (na['c1']['status'], na['c1']['datum']) == ('niet_voldaan', '2026-01-05') and 'c2' not in na
+        # Ook vanaf het scherm van de patiënt; zelf iets aanpassen haalt "Ongedaan maken" weg
+        p.goto(BASIS + '#/patienten/u-pat')
+        p.click('.opvolging [data-afvinken=alles]'); p.click('#dialoog-ok')
+        expect(p.locator('.opvolging .voortgang')).to_contain_text('4 van 4 voldaan')
+        expect(p.locator('.opvolging [data-afvinken=herstel]')).to_be_visible()
+        p.goto(BASIS + '#/patienten/u-pat/criteria/2')
+        p.click('[data-crit=c2] [data-status=niet_voldaan]')
+        expect(p.locator('.voortgang')).to_contain_text('3 van 4 voldaan')
+        expect(p.locator('[data-afvinken=herstel]')).to_have_count(0)
+        ctx.close()
+        stap('therapeut: alle doelen in één keer afvinken en ongedaan maken')
+
         # Therapeut: de ondergrens hoort bij de huidige stap, met de verschuiving van de ingreep
         for op_weg, tekst in ((True, 'De biologische ondergrens voor fase 2 is week 17'), (False, 'De biologische ondergrens voor fase 3 is week 17')):
             s = data(op_weg); s['trajecten'][0]['ingreep'] = 'Meniscus'

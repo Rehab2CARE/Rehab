@@ -342,6 +342,13 @@ export async function criteriumStatussen(trajectId) {
 export async function zetCriteriumStatus(trajectId, criteriumId, velden) {
   ok(await sb.from('criterium_status').upsert({ traject_id: trajectId, criterium_id: criteriumId, ...velden }, { onConflict: 'traject_id,criterium_id' }));
 }
+// Meerdere criteria tegelijk (alles of niets); rijen: { criterium_id, status, datum, notitie, door }
+export async function zetCriteriumStatussen(trajectId, rijen) {
+  if (rijen.length) ok(await sb.from('criterium_status').upsert(rijen.map(r => ({ ...r, traject_id: trajectId })), { onConflict: 'traject_id,criterium_id' }));
+}
+export async function wisCriteriumStatussen(trajectId, criteriumIds) {
+  if (criteriumIds.length) ok(await sb.from('criterium_status').delete().eq('traject_id', trajectId).in('criterium_id', criteriumIds));
+}
 export async function wisCriteriumStatus(trajectId, criteriumId) {
   ok(await sb.from('criterium_status').delete().eq('traject_id', trajectId).eq('criterium_id', criteriumId));
 }
