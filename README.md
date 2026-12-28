@@ -148,6 +148,10 @@ Overzicht van de revalidatieprotocollen (VKB, enkelverstuiking) met hun fasen en
 
 ### Werken met criteria
 - In het paneel **Opvolging** van een patiënt zie je de voortgang ("5 van 7 voldaan") en tik je **Criteria bijhouden**.
+- **✓ Alle doelen voldaan** zet alle doelen van de fase in één keer op Voldaan, met de datum van vandaag. De knop staat in het paneel
+  **Opvolging** (huidige fase) en in **Criteria bijhouden** (elke fase). N.v.t., tijd en "samen bespreken" blijven zoals ze zijn.
+  Staat er iets op Niet voldaan, dan vraagt de app eerst of dat ook mag. **Ongedaan maken** kan tot 10 minuten daarna,
+  zolang je zelf geen criterium aanpast. De volgende fase komt niet vanzelf vrij.
 - Per criterium: **Voldaan**, **Niet voldaan** of **N.v.t.**, met de datum (standaard vandaag) en een notitie voor het team.
   Bij **Niet voldaan** toont de app wat je volgens het protocol doet bij niet halen. Met **✕** wis je de status.
 - Bovenaan kies je een andere fase om ook vroegere fasen na te kijken.

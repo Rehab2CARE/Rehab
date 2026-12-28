@@ -471,6 +471,7 @@ async function opvolgingVoor(box, p, herlaad) {
         <div class="voortgang-balk" role="progressbar" aria-valuemin="0" aria-valuemax="${vg.totaal}" aria-valuenow="${vg.voldaan}"><span style="width:${vg.procent}%"></span></div>
         <span>Criteria fase ${t.huidige_fase}: <b>${vg.voldaan} van ${vg.totaal} voldaan</b>${vg.nietVoldaan ? ` · ${vg.nietVoldaan} niet voldaan` : ''}</span>
         <a class="knop knop-plat klein" href="#/patienten/${encodeURIComponent(p.id)}/criteria/${t.huidige_fase}">Criteria bijhouden</a>
+        ${afvinkKnoppen(t, huidig, vg)}
       </div>
       ${volgende || opWegNaar(prot) ? `<p class="opvolging-volgende">${opWegNaar(prot) ? `Deze stap (<b>${esc(huidig?.titel_patient || huidig?.titel || '')}</b>)` : `Volgende: <b>fase ${volgende.nummer}</b> (${esc(volgende.titel)})`}${grens != null
         ? ` · ten vroegste vanaf <b>week ${String(grens).replace('.', ',')}</b>${grensDatum ? ` (${datumTekst(grensDatum)})` : ''}${weken != null ? (weken >= grens ? ' · <span class="ok">ondergrens bereikt</span>' : ` · <span class="nog">nog ${Math.ceil(grens - weken)} ${Math.ceil(grens - weken) === 1 ? 'week' : 'weken'}</span>`) : ''}`
@@ -487,7 +488,7 @@ async function opvolgingVoor(box, p, herlaad) {
   schemaPanelen(box.querySelector('#schema-panelen'), t, herlaad).catch(() => {});
 
   const fout = e => ctx.melding(e.message || 'Er liep iets mis.');
-
+  koppelAfvinken(box.querySelector('.voortgang'), t, huidig, herlaad);
 
   box.querySelector('#fase-vrij')?.addEventListener('click', async () => {
     let tekst = `De patiënt ziet daarna fase ${volgende.nummer}: “${patientTitel(prot, volgende)}”, met de standaardoefeningen van die fase.`;
@@ -628,6 +629,52 @@ function voortgang(fase, statussen) {
   return { voldaan, nietVoldaan, nvt, totaal, procent: totaal ? Math.round(voldaan / totaal * 100) : 0 };
 }
 
+// Alle doelen van een fase in één keer op Voldaan. N.v.t., tijd en "samen bespreken" blijven zoals ze zijn.
+let laatsteAfvink = null; // voor "Ongedaan maken": { sleutel, tot, oud, nieuw }
+const HERSTEL_MIN = 10;
+const afvinkSleutel = (t, fase) => `${t.id}/${fase?.id}`;
+const kanHerstellen = (t, fase) => laatsteAfvink?.sleutel === afvinkSleutel(t, fase) && Date.now() < laatsteAfvink.tot;
+
+const afvinkKnoppen = (t, fase, vg) => `
+  ${vg.totaal > vg.voldaan ? '<button type="button" class="knop knop-plat klein" data-afvinken="alles">✓ Alle doelen voldaan</button>' : ''}
+  ${kanHerstellen(t, fase) ? '<button type="button" class="knop knop-plat klein" data-afvinken="herstel">Ongedaan maken</button>' : ''}`;
+
+function koppelAfvinken(box, t, fase, herteken) {
+  box.querySelectorAll('[data-afvinken]').forEach(knop => knop.addEventListener('click', async () => {
+    knop.disabled = true;
+    try {
+      if (knop.dataset.afvinken === 'herstel') await herstelAfvinken(t);
+      else if (!await vinkAllesAf(t, fase)) { knop.disabled = false; return; }
+      await herteken();
+    } catch (e) { knop.disabled = false; ctx.melding(e.message || 'Er liep iets mis.'); }
+  }));
+}
+
+async function vinkAllesAf(t, fase) {
+  const perCrit = new Map((await bron.criteriumStatussen(t.id)).map(x => [x.criterium_id, x]));
+  const open = (fase?.protocol_criteria || []).filter(telt).filter(c => !['voldaan', 'nvt'].includes(perCrit.get(c.id)?.status));
+  const niet = open.filter(c => perCrit.get(c.id)?.status === 'niet_voldaan').length;
+  if (niet && !await ctx.bevestig('Alle doelen op voldaan?',
+    `${niet === 1 ? '1 doel staat' : `${niet} doelen staan`} nu op “Niet voldaan”. ${niet === 1 ? 'Dat doel komt' : 'Die doelen komen'} ook op “Voldaan”. Notities blijven bewaard.`, 'Alles voldaan')) return false;
+  const rij = (id, st) => ({ criterium_id: id, status: st.status, datum: st.datum || vandaag(), notitie: st.notitie || '', door: ctx.profielId() });
+  await bron.zetCriteriumStatussen(t.id, open.map(c => rij(c.id, { status: 'voldaan', notitie: perCrit.get(c.id)?.notitie })));
+  laatsteAfvink = {
+    sleutel: afvinkSleutel(t, fase), tot: Date.now() + HERSTEL_MIN * 60 * 1000,
+    oud: open.filter(c => perCrit.has(c.id)).map(c => rij(c.id, perCrit.get(c.id))),
+    nieuw: open.filter(c => !perCrit.has(c.id)).map(c => c.id)
+  };
+  ctx.melding(open.length === 1 ? '1 doel afgevinkt.' : `${open.length} doelen afgevinkt.`);
+  return true;
+}
+
+async function herstelAfvinken(t) {
+  const { oud, nieuw } = laatsteAfvink;
+  await bron.zetCriteriumStatussen(t.id, oud);
+  await bron.wisCriteriumStatussen(t.id, nieuw);
+  laatsteAfvink = null;
+  ctx.melding('Afvinken ongedaan gemaakt.');
+}
+
 const STATUS = [['voldaan', 'Voldaan'], ['niet_voldaan', 'Niet voldaan'], ['nvt', 'N.v.t.']];
 const vandaag = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
@@ -663,6 +710,7 @@ async function criteriaScherm(pid, nummer, thuis) {
     <div class="voortgang voortgang-groot">
       <div class="voortgang-balk"><span style="width:${vg.procent}%"></span></div>
       <span><b>${vg.voldaan} van ${vg.totaal} voldaan</b>${vg.nietVoldaan ? ` · ${vg.nietVoldaan} niet voldaan` : ''}${vg.nvt ? ` · ${vg.nvt} n.v.t.` : ''}</span>
+      ${afvinkKnoppen(t, f, vg)}
     </div>
     <ol class="criteria">${crit.map(c => {
       const st = perCrit.get(c.id);
@@ -694,11 +742,14 @@ async function criteriaScherm(pid, nummer, thuis) {
   const opnieuw = async () => { const y = window.scrollY; await criteriaScherm(pid, fNr, thuis); window.scrollTo(0, y); };
   const fout = e => ctx.melding(e.message || 'Er liep iets mis.');
 
+  koppelAfvinken(inhoud.querySelector('.voortgang'), t, f, opnieuw);
+
   inhoud.querySelectorAll('.criterium').forEach(li => {
     const id = li.dataset.crit;
     const st = perCrit.get(id);
     li.querySelectorAll('[data-status]').forEach(knop => knop.addEventListener('click', async () => {
       try {
+        laatsteAfvink = null; // zelf iets aangepast: niet meer in één keer terug te draaien
         if (!knop.dataset.status) await bron.wisCriteriumStatus(t.id, id);
         else await bron.zetCriteriumStatus(t.id, id, { status: knop.dataset.status, datum: st?.datum || vandaag(), notitie: st?.notitie || '', door: ctx.profielId() });
         opnieuw();
@@ -706,6 +757,7 @@ async function criteriaScherm(pid, nummer, thuis) {
     }));
     li.querySelectorAll('.status-details input').forEach(inp => inp.addEventListener('change', async () => {
       try {
+        laatsteAfvink = null;
         await bron.zetCriteriumStatus(t.id, id, { status: st.status, datum: li.querySelector('[name=datum]').value || vandaag(),
           notitie: li.querySelector('[name=notitie]').value.trim().slice(0, 300), door: ctx.profielId() });
         ctx.melding('Bewaard.');
