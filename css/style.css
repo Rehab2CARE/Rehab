@@ -346,6 +346,9 @@ dialog .keuzeknop input { position: absolute; inset: 0; width: 100%; height: 100
 .kiesbalk[hidden] { display: none; }
 .kiesbalk-tekst { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 body.kiesmodus main { padding-bottom: calc(130px + env(safe-area-inset-bottom)); }
+body.voorbeeld-modus main { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
+body.voorbeeld-modus .melding { bottom: calc(96px + env(safe-area-inset-bottom)); }
+body.spel-modus #voorbeeld-balk { display: none; }
 body.kiesmodus .mand { display: none !important; }
 body.kiesmodus .kies { border-color: var(--accent-sterk); color: var(--accent-sterk); }
 body.kiesmodus .kies[aria-pressed="true"] { background: var(--accent-sterk); color: #fff; }

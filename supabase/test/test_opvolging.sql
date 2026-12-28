@@ -56,4 +56,31 @@ begin
   assert o->'stappen' = 'null'::jsonb, 'doel uit: geen traject';
 end $$;
 reset role;
+
+-- Patiëntenmodus (025): het team krijgt precies wat de patiënt zelf krijgt; een patiënt en een onbekende niet
+do $$
+declare d uuid := '00000000-0000-0000-0000-00000000000d'; mijn jsonb; als jsonb; team uuid; ander uuid;
+begin
+  select id into team from public.profielen where rol in ('therapeut', 'beheerder') limit 1;
+  assert team is not null, 'er is een teamlid voor deze test';
+  perform set_config('test.uid', d::text, false);
+  mijn := jsonb_build_object('opvolging', public.mijn_opvolging(), 'resultaten', public.mijn_testresultaten(), 'therapeut', public.mijn_therapeut());
+  assert jsonb_array_length(mijn->'opvolging') > 0, 'de patiënt heeft een opvolging';
+  perform set_config('test.uid', team::text, false);
+  set local role authenticated;
+  als := public.bekijk_als_patient(d);
+  assert als = mijn, 'patiëntenmodus = wat de patiënt ziet';
+  assert auth.uid() = team and public.is_team(), 'daarna weer de therapeut zelf';
+  begin
+    perform public.bekijk_als_patient(team);
+    raise exception 'FOUT: patiëntenmodus voor iemand die geen patiënt is';
+  exception when others then if sqlerrm like 'FOUT%' then raise; end if; end;
+  assert auth.uid() = team, 'ook na een fout de therapeut zelf';
+  perform set_config('test.uid', d::text, false);
+  begin
+    perform public.bekijk_als_patient(d);
+    raise exception 'FOUT: een patiënt kon de patiëntenmodus gebruiken';
+  exception when others then if sqlerrm like 'FOUT%' then raise; end if; end;
+end $$;
+reset role;
 select 'opvolging: in orde' as resultaat;

@@ -15,7 +15,10 @@ create table if not exists auth.users (
   raw_app_meta_data jsonb default '{}'
 );
 create or replace function auth.uid() returns uuid language sql stable as $$
-  select nullif(current_setting('test.uid', true), '')::uuid
+  -- request.jwt.*: zoals in Supabase; test.uid: kort voor de tests
+  select coalesce(nullif(current_setting('request.jwt.claim.sub', true), ''),
+    nullif(current_setting('request.jwt.claims', true), '')::jsonb->>'sub',
+    nullif(current_setting('test.uid', true), ''))::uuid
 $$;
 create table if not exists storage.buckets (id text primary key, name text, public boolean);
 create table if not exists storage.objects (

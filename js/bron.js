@@ -244,10 +244,20 @@ export async function wisItem(id) {
 }
 
 // Voor de aangemelde patiënt: zijn actieve programma's met de fiches erin (RLS laat niets anders door)
+const MIJN_PROGRAMMA = `id, titel, opmerking, aangemaakt, traject_id, fase_nummer, programma_items(${ITEM_VELDEN}, fiche:fiches(${FICHE_VELDEN}))`;
 export async function mijnProgrammas() {
-  return ok(await sb.from('programmas')
-    .select(`id, titel, opmerking, aangemaakt, traject_id, fase_nummer, programma_items(${ITEM_VELDEN}, fiche:fiches(${FICHE_VELDEN}))`)
-    .eq('actief', true).order('aangemaakt'));
+  return ok(await sb.from('programmas').select(MIJN_PROGRAMMA).eq('actief', true).order('aangemaakt'));
+}
+
+// Patiëntenmodus (enkel het team): alles wat deze patiënt op zijn eigen scherm krijgt (SQL 025)
+export async function bekijkAlsPatient(patientId) {
+  const [mijn, programmas, sessies, games] = await Promise.all([
+    sb.rpc('bekijk_als_patient', { patient: patientId }).then(ok),
+    sb.from('programmas').select(MIJN_PROGRAMMA).eq('patient_id', patientId).eq('actief', true).order('aangemaakt').then(ok),
+    sb.from('oefensessies').select(MIJN_SESSIE).eq('patient_id', patientId).order('datum', { ascending: false }).limit(120).then(ok),
+    gamesVan(patientId).catch(() => false)
+  ]);
+  return { opvolging: mijn.opvolging || [], resultaten: mijn.resultaten || [], therapeut: mijn.therapeut || '', programmas, sessies, games };
 }
 
 // ---------- Protocollen (opvolging stap 1, enkel het team) ----------
@@ -396,8 +406,9 @@ export async function sessiesSinds(datum) {
     if (rijen.length < STUK) return uit;
   }
 }
+const MIJN_SESSIE = 'id, programma_id, datum, gedaan, pijn, zwelling, stijfheid, goed, moeilijk, aangemaakt';
 export async function mijnSessies() {
-  return ok(await sb.from('oefensessies').select('id, programma_id, datum, gedaan, pijn, zwelling, stijfheid, goed, moeilijk, aangemaakt')
+  return ok(await sb.from('oefensessies').select(MIJN_SESSIE)
     .order('datum', { ascending: false }).limit(120));
 }
 // Eén ingave per patiënt per dag: bestaat de dag al, dan wordt ze aangepast

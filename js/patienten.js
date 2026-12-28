@@ -1,6 +1,7 @@
 // Fase 3: patiëntaccounts en oefenprogramma's (enkel in de gedeelde modus, met Supabase).
 //
 // Therapeut (in Beheer):  #/patienten                      lijst + patiënt toevoegen
+//                         #/patienten/bekijk               patiëntenmodus: kies een patiënt
 //                         #/patienten/<id>                 programma's van één patiënt
 //                         #/patienten/<id>/programma/<pid> programma samenstellen (fiches + dosering)
 // Patiënt (eigen login):  #/                               Vandaag (startscherm)
@@ -155,6 +156,12 @@ export function patientenTegel(esc) {
           <span class="tegel-sub">Accounts en oefenprogramma's</span>
           <span id="tegel-signalen" class="tegel-signalen"></span>
         </a>
+      </div>
+      <div class="tegel">
+        <a class="tegel-link" href="#/patienten/bekijk">
+          <span class="tegel-titel">Patiëntenmodus</span>
+          <span class="tegel-sub">Bekijk de app zoals een patiënt</span>
+        </a>
       </div>`;
 }
 
@@ -170,6 +177,7 @@ export async function toonTherapeut(delen) {
   }
   try {
     if (!delen.length) return await lijst(thuis);
+    if (delen[0] === 'bekijk') return await kiesVoorbeeld(thuis);
     if (delen[1] === 'programma' && delen[2]) return await programmaScherm(delen[0], delen[2], thuis);
     if (delen[1] === 'criteria' && ctx.criteriaScherm) return await ctx.criteriaScherm(delen[0], Number(delen[2]) || null, thuis);
     if (delen[1] === 'testen' && ctx.testenScherm) return await ctx.testenScherm(delen[0], thuis);
@@ -265,6 +273,7 @@ async function patientScherm(pid, thuis) {
     <p class="ondertitel">Code ${esc(p.code)}</p>
     <div id="therapeut-vak"></div>
     <div class="beheer-balk">
+      <button class="knop knop-plat" id="bekijk-als">Bekijk als patiënt</button>
       <button class="knop knop-plat" id="wijzig-naam">Naam wijzigen</button>
       <button class="knop knop-plat" id="nieuwe-code">Nieuwe toegangscode</button>
       <button class="knop knop-gevaar" id="verwijder">Patiënt verwijderen</button>
@@ -334,6 +343,8 @@ async function patientScherm(pid, thuis) {
     } catch (e) { ctx.melding(e.message); }
   });
 
+  $('#bekijk-als').addEventListener('click', e => openVoorbeeld(p, `#/patienten/${encodeURIComponent(pid)}`, e.target));
+
   $('#wijzig-naam').addEventListener('click', async () => {
     const r = await ctx.dialoog({
       titel: 'Naam wijzigen', okTekst: 'Bewaren',
@@ -359,6 +370,48 @@ async function patientScherm(pid, thuis) {
       location.hash = '#/patienten';
     } catch (e) { ctx.melding(e.message); }
   });
+}
+
+// ---------- Patiëntenmodus: de app bekijken zoals één patiënt ze ziet ----------
+// De app herlaadt en tekent het patiëntscherm met de gegevens van die patiënt (startVoorbeeld, onderaan).
+// Er wordt niets van de patiënt op het toestel bewaard en niets verstuurd. Geldt enkel in dit tabblad.
+const VOORBEELD = 'patientenmodus';
+export function voorbeeldPatient() { try { return JSON.parse(sessionStorage.getItem(VOORBEELD) || 'null'); } catch { return null; } }
+const naarScherm = hash => { location.replace(location.pathname + hash); location.reload(); };
+
+async function openVoorbeeld(p, terug, knop) {
+  if (knop) knop.disabled = true;
+  try {
+    await bron.bekijkAlsPatient(p.id); // eerst nakijken of het lukt
+    sessionStorage.setItem(VOORBEELD, JSON.stringify({ id: p.id, naam: p.naam || p.code, terug }));
+  } catch (e) {
+    if (knop) knop.disabled = false;
+    ctx.melding(/bekijk_als_patient|schema cache|does not exist/i.test(e.message || '')
+      ? 'De patiëntenmodus staat nog niet in Supabase. Voer eerst 025_bekijk_als_patient.sql uit (zie README).' : e.message || 'Er liep iets mis.');
+    return;
+  }
+  naarScherm('#/');
+}
+
+// hash = waar je daarna uitkomt; null = enkel vergeten, zonder te herladen
+export function stopVoorbeeld(hash) {
+  try { sessionStorage.removeItem(VOORBEELD); } catch { /* privémodus */ }
+  if (hash) naarScherm(hash);
+}
+
+async function kiesVoorbeeld(thuis) {
+  const { esc, inhoud } = ctx;
+  $('#kruimels').innerHTML = `${thuis} <span class="huidig">Patiëntenmodus</span>`;
+  const rijen = await bron.patienten();
+  inhoud.innerHTML = `
+    <h1>Patiëntenmodus</h1>
+    <p class="ondertitel">Kies een patiënt. Je ziet dan precies wat die patiënt in de app ziet. Je kan alles openen, maar er wordt niets bewaard.</p>
+    ${rijen.length ? `<ul class="lijst">${rijen.map((p, i) => `<li><a href="#/patienten/bekijk" data-bekijk="${i}">
+      <span class="lijst-titel">${esc(p.naam || p.code)}</span><span class="lijst-sub">${esc(p.code)}</span></a></li>`).join('')}</ul>` : '<div class="leeg">Nog geen patiënten.</div>'}`;
+  inhoud.querySelectorAll('[data-bekijk]').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault();
+    openVoorbeeld(rijen[a.dataset.bekijk], '#/');
+  }));
 }
 
 // Wie volgt deze patiënt op? Die naam leest de patiënt bij een rood licht.
@@ -573,10 +626,54 @@ let games = false;    // mag deze patiënt de spellen zien (per patiënt aan te 
 let schemas = [];    // oefenschema's (data/schema-*.json) die met de weken na de operatie meegaan
 const kalOpties = { verschuiving: 0, klikbaar: true };
 
-export async function startPatient() {
+let voorbeeld = null; // patiëntenmodus: { id, naam, terug }
+
+function beginPatientScherm() {
   const knop = id => { const k = $(id); if (k) k.hidden = true; };
   knop('#beheer'); knop('#instellingen');
   document.body.classList.add('patient-modus');
+  window.addEventListener('hashchange', () => { toonPatient(); window.scrollTo(0, 0); });
+  $('#terug').addEventListener('click', () => { const [deel, id] = ctx.pad(); location.hash = ['oefening', 'schema'].includes(deel) ? vanaf : deel === 'games' && id ? '#/games' : '#/'; });
+}
+
+// Patiëntenmodus voor het team: hetzelfde scherm, met gegevens die enkel in het geheugen staan
+export async function startVoorbeeld() {
+  voorbeeld = voorbeeldPatient();
+  const balk = document.createElement('div');
+  balk.id = 'voorbeeld-balk';
+  balk.className = 'kiesbalk';
+  balk.setAttribute('role', 'region');
+  balk.setAttribute('aria-label', 'Patiëntenmodus');
+  balk.innerHTML = `<div class="kiesbalk-tekst"><span>Patiëntenmodus: <b>${ctx.esc(voorbeeld.naam)}</b></span>
+      <span class="hulp">Je ziet wat de patiënt ziet. Er wordt niets bewaard.</span></div>
+    <button type="button" class="knop knop-hoofd" id="voorbeeld-stop">Stoppen</button>`;
+  document.body.appendChild(balk);
+  document.body.classList.add('voorbeeld-modus');
+  $('#voorbeeld-stop').addEventListener('click', () => stopVoorbeeld(voorbeeld.terug || '#/'));
+  $('#terug').hidden = true;
+  ctx.inhoud.innerHTML = '<p class="ondertitel">Even geduld…</p>';
+  if (!await werkVoorbeeldBij()) {
+    ctx.inhoud.innerHTML = '<div class="leeg">De gegevens van deze patiënt konden niet geladen worden. Kijk je internet na, of tik op Stoppen.</div>';
+    return;
+  }
+  beginPatientScherm();
+  toonPatient();
+  document.addEventListener('visibilitychange', async () => {
+    if (!document.hidden && await werkVoorbeeldBij() && !$('#dialoog').open && ctx.pad()[0] !== 'games') toonPatient();
+  });
+}
+
+async function werkVoorbeeldBij() {
+  try {
+    const [g, s] = await Promise.all([bron.bekijkAlsPatient(voorbeeld.id), laadSchemas({ vers: true })]);
+    await haalFicheBestanden(g.programmas); // dezelfde lokale kopie als die van de therapeut: enkel aanvullen, niets wissen
+    ({ programmas, opvolging, resultaten, sessies, therapeut, games } = g);
+    schemas = s;
+    return true;
+  } catch { return false; }
+}
+
+export async function startPatient() {
   // De kopie op het toestel hoort bij één patiënt. Meldt een andere patiënt zich aan (bv. op de iPad van de praktijk),
   // dan eerst de gegevens van de vorige wissen, zodat die nooit even zichtbaar zijn.
   if ((await db.get('mijnEigenaar')) !== ctx.profielId()) {
@@ -591,8 +688,7 @@ export async function startPatient() {
   games = !!(await db.get('mijnGames'));
   await laadWachtrij();
   schemas = await laadSchemas();
-  window.addEventListener('hashchange', () => { toonPatient(); window.scrollTo(0, 0); });
-  $('#terug').addEventListener('click', () => { const [deel, id] = ctx.pad(); location.hash = ['oefening', 'schema'].includes(deel) ? vanaf : deel === 'games' && id ? '#/games' : '#/'; });
+  beginPatientScherm();
   toonPatient();
   const bijwerken = async () => { await verstuurFeedback(); await werkPatientBij(); };
   window.addEventListener('online', bijwerken);
@@ -631,6 +727,23 @@ async function wisPatientKopie() {
   await laadWachtrij();
 }
 
+// Bestanden van de fiches in de programma's lokaal bewaren. Geeft de id's van alle nodige fiches terug.
+async function haalFicheBestanden(progs) {
+  const nodig = new Set();
+  for (const g of progs) for (const it of g.programma_items || []) {
+    const f = it.fiche;
+    if (!f || nodig.has(f.id)) continue;
+    nodig.add(f.id);
+    const lokaal = await db.getFiche(f.id);
+    if (lokaal && lokaal.versie === f.bijgewerkt) continue;
+    try {
+      if (f.soort === 'tekst') await db.putFiche({ id: f.id, tekst: f.tekst || '', versie: f.bijgewerkt });
+      else await db.putFiche({ id: f.id, mime: f.mime, bestandsnaam: f.bestandsnaam, data: await bron.download(f.bestand_pad), versie: f.bijgewerkt });
+    } catch { /* later opnieuw */ }
+  }
+  return nodig;
+}
+
 let bezig = false;
 async function werkPatientBij() {
   if (bezig || !navigator.onLine) return;
@@ -649,18 +762,7 @@ async function werkPatientBij() {
     try { therapeut = await bron.mijnTherapeut(); await db.put('mijnTherapeut', therapeut); } catch { /* nog niet in de databank (022) */ }
     try { games = await bron.mijnGames(); await db.put('mijnGames', games); } catch { /* nog niet in de databank (024) */ }
     // Bestanden van de fiches lokaal bewaren, zodat het programma ook zonder internet werkt
-    const nodig = new Set();
-    for (const g of nieuw) for (const it of g.programma_items || []) {
-      const f = it.fiche;
-      if (!f) continue;
-      nodig.add(f.id);
-      const lokaal = await db.getFiche(f.id);
-      if (lokaal && lokaal.versie === f.bijgewerkt) continue;
-      try {
-        if (f.soort === 'tekst') await db.putFiche({ id: f.id, tekst: f.tekst || '', versie: f.bijgewerkt });
-        else await db.putFiche({ id: f.id, mime: f.mime, bestandsnaam: f.bestandsnaam, data: await bron.download(f.bestand_pad), versie: f.bijgewerkt });
-      } catch { /* later opnieuw */ }
-    }
+    const nodig = await haalFicheBestanden(nieuw);
     const weg = (await db.ficheIds()).filter(id => !nodig.has(id));
     if (weg.length) await db.deleteFiches(weg);
     programmas = nieuw;
@@ -761,6 +863,7 @@ function toonMijnProgramma(pagina = null) {
   const aanduiden = async datum => {
     const velden = await dagAanduiden(ctx.profielId(), datum, dagen.find(s => s.datum === datum), zichtbaar, deel);
     if (!velden) return;
+    if (voorbeeld) { ctx.melding('Patiëntenmodus: deze feedback is niet bewaard.'); return; }
     try { await zetInWachtrij(velden); } catch { ctx.melding('Bewaren op dit toestel lukte niet. Probeer het opnieuw.'); return; }
     // Bij een trage verbinding niet blijven wachten: het versturen loopt verder op de achtergrond
     await Promise.race([verstuurFeedback().catch(() => {}), new Promise(r => setTimeout(r, 8000))]);
@@ -804,11 +907,11 @@ function toonMijnProgramma(pagina = null) {
           ${gamesRij}
         </ul>` : `<div class="leeg">Je kinesitherapeut heeft nog geen programma voor je klaargezet.</div>
         ${gamesRij ? `<ul class="snelrijen">${gamesRij}</ul>` : ''}`}
-      <div class="patient-voet">
+      ${voorbeeld ? '' : `<div class="patient-voet">
         <button class="knop knop-plat" id="afmelden">Afmelden</button>
-      </div>`;
+      </div>`}`;
     $('#vandaag-aanduiden')?.addEventListener('click', () => aanduiden(vandaagLokaal()));
-    $('#afmelden').addEventListener('click', async () => {
+    $('#afmelden')?.addEventListener('click', async () => {
       const nodig = 'Je hebt daarna je code en wachtwoord nodig om opnieuw aan te melden.';
       if (!await ctx.bevestig('Afmelden?', nodig, 'Afmelden')) return;
       // Eerst nog proberen te versturen; lukt dat niet, dan zeggen dat die feedback verloren gaat

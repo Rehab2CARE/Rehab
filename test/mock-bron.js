@@ -200,9 +200,9 @@ export async function teamNamen() {
 }
 export async function zetWeergavenaam(naam) { const s = server(); team(s); s.profielen.find(p => p.id === sessie().user.id).weergavenaam = naam.trim().slice(0, 60); schrijfServer(s); }
 export async function gamesVan(pid) { const s = server(); team(s); return !!s.patienten.find(x => x.id === pid).games; }
-export async function mijnGames() { return !!(server().patienten || []).find(x => x.id === sessie().user.id)?.games; }
+export async function mijnGames() { return !!(server().patienten || []).find(x => x.id === wie().user.id)?.games; }
 export async function mijnTherapeut() {
-  const s = server(); const t = (s.patienten || []).find(x => x.id === sessie().user.id)?.therapeut_id;
+  const s = server(); const t = (s.patienten || []).find(x => x.id === wie().user.id)?.therapeut_id;
   return s.profielen.find(p => p.id === t)?.weergavenaam || '';
 }
 const metItems = (s, g, metFiche = false) => ({
@@ -247,10 +247,22 @@ export async function wisItem(iid) {
   const s = server(); team(s);
   s.items = s.items.filter(x => x.id !== iid); schrijfServer(s);
 }
+// Patiëntenmodus: de mijn...-functies lopen even als die patiënt (zoals bekijk_als_patient, SQL 025)
+let als = null;
+const wie = () => als ? { user: { id: als } } : sessie();
+export async function bekijkAlsPatient(pid) {
+  const s = server(); team(s);
+  if (s.zonder_025) throw new BronFout('Could not find the function public.bekijk_als_patient');
+  als = pid;
+  let lopend;
+  try { lopend = [mijnOpvolging(), mijnTestresultaten(), mijnTherapeut(), mijnProgrammas(), mijnSessies(), mijnGames()]; } finally { als = null; }
+  const [opvolging, resultaten, therapeut, programmas, sessies, games] = await Promise.all(lopend);
+  return { opvolging, resultaten, therapeut, programmas, sessies, games };
+}
 // Patiënt: enkel eigen actieve programma's (zoals de RLS)
 export async function mijnProgrammas() {
   const s = server();
-  const u = sessie();
+  const u = wie();
   if (!u) throw new BronFout('Je hebt hiervoor geen toestemming.');
   return (s.programmas || []).filter(g => g.patient_id === u.user.id && g.actief).map(g => metItems(s, g, true));
 }
@@ -310,7 +322,7 @@ export async function faseMetOefeningen(pid, n) {
 }
 // Zoals de functie mijn_opvolging() in de databank: enkel patiëntteksten en wat zichtbaar staat
 export async function mijnOpvolging() {
-  const s = server(); const u = sessie();
+  const s = server(); const u = wie();
   if (!u) throw new BronFout('Je hebt hiervoor geen toestemming.');
   return (s.trajecten || []).filter(t => t.patient_id === u.user.id && t.actief).map(t => {
     const f = s.fasen.find(x => x.protocol_id === t.protocol_id && x.nummer === t.huidige_fase);
@@ -392,7 +404,7 @@ export async function zetMeting(tmid, testId, v) {
 export async function wisMeting(tmid, testId) { const s = server(); team(s); s.metingen = (s.metingen || []).filter(x => !(x.testmoment_id === tmid && x.test_id === testId)); schrijfServer(s); }
 // Zoals mijn_testresultaten(): enkel als testresultaten zichtbaar staan voor de huidige fase
 export async function mijnTestresultaten() {
-  const s = server(); const u = sessie();
+  const s = server(); const u = wie();
   if (!u) throw new BronFout('Je hebt hiervoor geen toestemming.');
   return (s.trajecten || []).filter(t => t.patient_id === u.user.id && t.actief).filter(t => {
     const f = s.fasen.find(x => x.protocol_id === t.protocol_id && x.nummer === t.huidige_fase);
@@ -454,7 +466,7 @@ export async function sessiesSinds(datum) {
   return (s.sessies || []).filter(x => x.datum >= datum).map(x => ({ ...x }));
 }
 export async function mijnSessies() {
-  const s = server(); const u = sessie(); if (!u) throw new BronFout('Je hebt hiervoor geen toestemming.');
+  const s = server(); const u = wie(); if (!u) throw new BronFout('Je hebt hiervoor geen toestemming.');
   return (s.sessies || []).filter(x => x.patient_id === u.user.id).sort((a, b) => String(b.datum).localeCompare(String(a.datum)));
 }
 export async function bewaarSessie(v) {
