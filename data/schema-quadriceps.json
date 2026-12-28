@@ -11,7 +11,7 @@
   ],
   "bron": "Solie e.a., Appendix A — Exercise selection and theoretical load-progressions for quadriceps training after ACL reconstruction. Integraal overgenomen en vertaald (werkboek, tabblad Quadricepsschema). De kolom Poort, de ROM-afspraak van poort 2, de patiënttekst en de uitvoering zijn eigen toevoegingen.",
   "notitie_therapeut": [
-    "Weken volgen de operatiedatum (Solie). Ze schuiven niet op bij een bijkomende ingreep: stuur dan zelf bij per patiënt.",
+    "De week (Solie, vanaf de operatiedatum) is de vroegste datum van een stap. De volgende stap opent pas als je ze per patiënt vrijgeeft.",
     "ROM-afspraak poort 2 aangehouden: open keten met last in 90–45°, tempo 3-1-3, in week 3–8. Daarna de hoeken van Solie.",
     "Patiënttekst en uitvoering zijn een concept, na te kijken.",
     "Maximale en explosieve isometrieën (duwen tegen een vast punt, stil houden op één been) gebeuren in de praktijk; de submaximale versies thuis."
@@ -241,6 +241,7 @@
       "poort": "Vóór poort 1",
       "id": "week-0-1",
       "titel": "Week 0–1",
+      "voorwaarden": [],
       "oefeningen": [
         {
           "oefening": "quad-set",
@@ -292,6 +293,9 @@
       "poort": "Vóór poort 1 tot poort 1",
       "id": "week-1-2",
       "titel": "Week 1–2",
+      "voorwaarden": [
+        "De oefeningen van de vorige stap gaan met hoogstens 3/10 pijn, en de knie is de volgende dag niet dikker of pijnlijker."
+      ],
       "oefeningen": [
         {
           "oefening": "quad-set",
@@ -357,6 +361,9 @@
       "poort": "Poort 1",
       "id": "week-2-3",
       "titel": "Week 2–3",
+      "voorwaarden": [
+        "De oefeningen van de vorige stap gaan met hoogstens 3/10 pijn, en de knie is de volgende dag niet dikker of pijnlijker."
+      ],
       "oefeningen": [
         {
           "oefening": "quad-set",
@@ -450,6 +457,9 @@
       "poort": "Poort 2",
       "id": "week-3-4",
       "titel": "Week 3–4",
+      "voorwaarden": [
+        "De oefeningen van de vorige stap gaan met hoogstens 3/10 pijn, en de knie is de volgende dag niet dikker of pijnlijker."
+      ],
       "oefeningen": [
         {
           "oefening": "bfr-tke",
@@ -547,6 +557,9 @@
       "poort": "Poort 2",
       "id": "week-4-6",
       "titel": "Week 4–6",
+      "voorwaarden": [
+        "De oefeningen van de vorige stap gaan met hoogstens 3/10 pijn, en de knie is de volgende dag niet dikker of pijnlijker."
+      ],
       "oefeningen": [
         {
           "oefening": "bfr-tke",
@@ -673,6 +686,9 @@
       "poort": "Poort 3",
       "id": "week-6-8",
       "titel": "Week 6–8",
+      "voorwaarden": [
+        "De oefeningen van de vorige stap gaan met hoogstens 3/10 pijn, en de knie is de volgende dag niet dikker of pijnlijker."
+      ],
       "oefeningen": [
         {
           "oefening": "bfr-laq",
@@ -773,6 +789,10 @@
       "poort": "Poort 3",
       "id": "week-8-12",
       "titel": "Week 8–12",
+      "voorwaarden": [
+        "De oefeningen van de vorige stap gaan met hoogstens 3/10 pijn, en de knie is de volgende dag niet dikker of pijnlijker.",
+        "Zwelling en prikkelbaarheid zijn weg voor je maximaal belast (Solie, 2024)."
+      ],
       "oefeningen": [
         {
           "oefening": "bfr-legext",
@@ -842,6 +862,10 @@
       "poort": "Poort 4 en 5",
       "id": "week-12-14",
       "titel": "Week 12–14",
+      "voorwaarden": [
+        "De oefeningen van de vorige stap gaan met hoogstens 3/10 pijn, en de knie is de volgende dag niet dikker of pijnlijker.",
+        "Maximale isometrie lukt nog maar 20–45 seconden, dan pas starten met EQI (Solie, 2024)."
+      ],
       "oefeningen": [
         {
           "oefening": "bfr-legext",
@@ -927,6 +951,9 @@
       "poort": "Poort 4 en 5",
       "id": "week-14-16",
       "titel": "Week 14–16",
+      "voorwaarden": [
+        "De oefeningen van de vorige stap gaan met hoogstens 3/10 pijn, en de knie is de volgende dag niet dikker of pijnlijker."
+      ],
       "oefeningen": [
         {
           "oefening": "bfr-legext",
@@ -1012,6 +1039,9 @@
       "poort": "Poort 6 naar 7",
       "id": "week-16-24",
       "titel": "Week 16–24",
+      "voorwaarden": [
+        "De oefeningen van de vorige stap gaan met hoogstens 3/10 pijn, en de knie is de volgende dag niet dikker of pijnlijker."
+      ],
       "oefeningen": [
         {
           "oefening": "okc-duwen",
@@ -1083,6 +1113,10 @@
       "poort": "Poort 7 naar 8",
       "id": "week-24-plus",
       "titel": "Week 24 en verder",
+      "voorwaarden": [
+        "De oefeningen van de vorige stap gaan met hoogstens 3/10 pijn, en de knie is de volgende dag niet dikker of pijnlijker.",
+        "Belasting boven 85 % 1-RM wordt goed verdragen, dan pas excentrisch boven 100 % (Solie, 2024)."
+      ],
       "oefeningen": [
         {
           "oefening": "okc-duwen",

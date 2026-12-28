@@ -667,6 +667,9 @@ button.kal-dag:active { background: var(--hoofdkleur-licht); }
 .schema-blokken { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 18px; }
 .schema-blokken .knop { min-height: 44px; }
 .schema-lijst { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.schema-voorwaarden { margin: 6px 0 14px; padding-left: 1.3em; line-height: 1.5; }
+.schema-voorwaarden .ok { color: var(--hoofdkleur); font-weight: 600; list-style: '✓ '; }
+.schema-voorwaarden .nog { color: #a86b00; font-weight: 600; list-style: '○ '; }
 .schema-vak h3 { margin: 0 0 4px; }
 .schema-vaktekst { margin-top: 12px; }
 .schema-vaktekst summary, .schema-bron summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; color: var(--hoofdkleur); }

@@ -242,6 +242,56 @@ def main():
         ctx.close()
         stap('therapeut: alle doelen in één keer afvinken en ongedaan maken')
 
+        # Quadricepsschema: de week is de vroegste datum, de therapeut geeft elke stap vrij
+        s = data(); s['trajecten'][0].update(protocol_id='vkb', startdatum=(date.today() - timedelta(days=15)).isoformat())
+        s['protocollen'][0]['id'] = 'vkb'
+        for f in s['fasen']: f['protocol_id'] = 'vkb'
+        s['sessies'] = [{'id': 'se1', 'patient_id': 'u-pat', 'datum': date.today().isoformat(), 'gedaan': 'ja', 'pijn': 5, 'zwelling': '', 'stijfheid': '', 'goed': '', 'moeilijk': ''}]
+        def patient_ziet(tekst):
+            s2 = json.loads(p.evaluate("localStorage.getItem('mock-server')"))
+            c2, q = open_app(browser, s2, 390, 844, 'PT-TEST22')
+            expect(q.locator('.snelrij[href="#/vooruitgang"]')).to_be_visible()
+            q.goto(BASIS + '#/oefenen')
+            if tekst: expect(q.locator('.schema-stap')).to_have_text(tekst)
+            else:
+                q.wait_for_timeout(800); expect(q.locator('.schema-stap')).to_have_count(0)
+            assert 'Zelf na te gaan' not in q.locator('main').text_content()
+            c2.close()
+        ctx, p = open_app(browser, s, 1024, 1366, 'camille@test.be')
+        expect(p.locator('.tegel-patienten')).to_be_visible()
+        p.goto(BASIS + '#/patienten/u-pat'); p.wait_for_timeout(1000)
+        paneel = p.locator('.schema-paneel')
+        expect(paneel).to_contain_text('stap 1 van 11')      # niets vrijgegeven: niet vanzelf mee met de weken
+        expect(paneel).to_contain_text('stap 3 van 11')      # wat volgens de datum kan
+        expect(paneel).to_contain_text('2 van 5 voldaan'); expect(paneel).to_contain_text('oranje, pijn 5/10')
+        patient_ziet('Stap 1 van 11')
+        p.click('[data-schema-vrij]')
+        expect(p.locator('#dialoog')).to_contain_text('3 van 5 doelen'); expect(p.locator('#dialoog')).to_contain_text('oranje')
+        p.click('#dialoog-annuleer'); expect(paneel).to_contain_text('ziet: stap 1 van 11')
+        for n in (2, 3):
+            p.click('[data-schema-vrij]'); p.click('#dialoog-ok')
+            expect(paneel).to_contain_text(f'ziet: stap {n} van 11')
+        expect(p.locator('[data-schema-vrij]')).to_be_disabled(); expect(paneel).to_contain_text('nog 1 week')
+        patient_ziet('Stap 3 van 11')
+        p.click('[data-schema-terug]'); p.click('#dialoog-ok'); expect(paneel).to_contain_text('ziet: stap 2 van 11')
+        p.click('[data-bijsturen]'); p.select_option('#dialoog [name=keuze]', 'week-24-plus'); p.click('#dialoog-ok')
+        expect(paneel).to_contain_text('Dit is de laatste stap')
+        patient_ziet('Stap 11 van 11')
+        p.click('[data-bijsturen]'); p.select_option('#dialoog [name=keuze]', 'uit'); p.click('#dialoog-ok')
+        expect(paneel).to_contain_text('verborgen')
+        patient_ziet(None)
+        # Een schema dat al in de app aangepast was, krijgt de startvoorwaarden erbij; ze zijn aan te passen
+        p.evaluate("""async () => { const i = await (await fetch('/data/schema-quadriceps.json')).json(); i.blokken.forEach(b => delete b.voorwaarden); i.uitleg = 'EIGEN TEKST';
+            const s = JSON.parse(localStorage.getItem('mock-server')); s.oefenschemas = [{ id: 'quadriceps', inhoud: i }]; localStorage.setItem('mock-server', JSON.stringify(s)); }""")
+        p.goto(BASIS + '#/schema/quadriceps/week-12-14')
+        expect(p.locator('main')).to_contain_text('pas starten met EQI')
+        p.click('#blok-wijzig'); p.fill('#dialoog [name=voorwaarden]', 'Eigen voorwaarde'); p.click('#dialoog-ok')
+        expect(p.locator('.schema-voorwaarden')).to_have_text('Eigen voorwaarde')
+        inhoud = p.evaluate("JSON.parse(localStorage.getItem('mock-server')).oefenschemas[0].inhoud")
+        assert inhoud['uitleg'] == 'EIGEN TEKST' and len(inhoud['blokken']) == 11
+        ctx.close()
+        stap('quadricepsschema: stap vrijgeven op week en doelen, terugzetten, kiezen en verbergen')
+
         # Therapeut: de ondergrens hoort bij de huidige stap, met de verschuiving van de ingreep
         for op_weg, tekst in ((True, 'De biologische ondergrens voor fase 2 is week 17'), (False, 'De biologische ondergrens voor fase 3 is week 17')):
             s = data(op_weg); s['trajecten'][0]['ingreep'] = 'Meniscus'

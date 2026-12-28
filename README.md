@@ -259,6 +259,17 @@ tegel open stond, zodat je na bv. een testmoment op dezelfde plek terugkomt.
 - De grenzen staan bovenaan `js/verkeerslicht.js`; de pijnregel in het oefenschema ("hoogstens 3 op 10") hoort daarbij.
 - Dit zijn gezondheidsgegevens die de patiënt zelf ingeeft: voor echte patiënten hoort dit bij het GDPR-advies.
 
+## Quadricepsschema: stap per stap vrijgeven
+- Het schema bestaat uit stappen. De patiënt ziet één stap, en gaat pas verder als jij de volgende **vrijgeeft**. Dat gebeurt niet vanzelf.
+- Bij de patiënt, onder **Opvolging**, zie je de huidige stap en wat je best nakijkt: de week (de vroegste datum), de doelen van de fase,
+  de laatste feedback van de patiënt (hoogstens 3 dagen oud) en de voorwaarden van die stap.
+- **Volgende stap vrijgeven** kan pas vanaf de week van die stap. Staan er nog doelen open of was de feedback oranje of rood, dan
+  waarschuwt de app; jij beslist. **Eén stap terug** kan altijd.
+- **Andere stap kiezen** gebruik je als een patiënt later instapt of na een bijkomende ingreep. Daar kan je ook het schema verbergen.
+  Koos je nog niets, dan ziet de patiënt stap 1, ook als de operatie al langer geleden is.
+- De voorwaarden pas je aan via **Schema bekijken → Weken en voorwaarden wijzigen**. De startvoorwaarden zijn een voorstel, na te kijken.
+- Geen nieuwe SQL nodig (wel `018` en `019`, zoals voorheen).
+
 ## Opbouw
 
 **Onderdeel → Regio → Categorie → Fiches**
@@ -357,7 +368,7 @@ Let op: de app op het beginscherm en dezelfde website in Safari hebben **elk hun
 | Feedback bewaren en later versturen | `js/wachtrij.js` |
 | Signaal bij de oefenkalender (pijn, zwelling, stijfheid) | `js/verkeerslicht.js` |
 | Opvolgnotities (enkel voor de schrijver) | `js/notities.js` |
-| Oefenschema's volgens de weken na de operatie (startinhoud in `data/schema-quadriceps.json`) | `js/schemas.js` |
+| Oefenschema's: de stap die je vrijgeeft, met de week als vroegste datum (startinhoud in `data/schema-quadriceps.json`) | `js/schemas.js` |
 | Patiëntaccounts maken, nieuwe toegangscode, verwijderen (draait in Supabase) | `supabase/functions/patient-account/index.ts` |
 | Databank: tabellen, rollen en beveiliging | `supabase/migraties/` |
 

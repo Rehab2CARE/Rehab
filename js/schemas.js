@@ -3,14 +3,16 @@
 // De klinische inhoud staat niet in de code. Ze komt uit de tabel oefenschemas in Supabase (aanpasbaar in de app,
 // zie 019_oefenschemas_bewerken.sql). Zolang een schema daar niet staat, of zonder verbinding en zonder kopie,
 // gebruikt de app de startinhoud uit data/schema-<id>.json.
-// Welk blok de patiënt ziet: automatisch volgens de weken na de operatie, tenzij de therapeut
-// het per traject vastzet of verbergt (kolom patient_trajecten.schemas, zie 018_oefenschemas.sql).
+// Welk blok (stap) de patiënt ziet: week én doelen. De week is de vroegste datum; een volgende stap opent pas als de
+// therapeut ze vrijgeeft (kolom patient_trajecten.schemas, zie 018_oefenschemas.sql):
+//   {} = de eerste stap · {"quadriceps": {"blok": "week-4-6", "sinds": "2026-12-28"}} = die stap · {"quadriceps": {"uit": true}} = verborgen
 //
 //   Therapeut:  #/schema/<id>[/<blok-id>]           alle blokken bekijken en aanpassen
 //   Patiënt:    #/schema/<id>/<oefening-nr>          één oefening uit het huidige blok
 
 import * as bron from './bron.js';
 import { db } from './db.js';
+import { huidigLicht, LICHT } from './verkeerslicht.js';
 
 export const SCHEMA_IDS = ['quadriceps'];
 let geladen = null; // [{ ...inhoud, id, _bron: 'databank' | 'bestand', _bijgewerkt }]
@@ -36,6 +38,14 @@ async function uitBestand(id) {
   return res.json();
 }
 
+// Een schema dat in de app bewaard werd vóór versie 62 heeft nog geen voorwaarden: neem die van de startinhoud
+async function metVoorwaarden(id, blokken) {
+  if (blokken.every(b => b.voorwaarden)) return blokken;
+  let start = [];
+  try { start = (await uitBestand(id)).blokken; } catch { /* offline: dan zonder voorwaarden */ }
+  return blokken.map(b => b.voorwaarden ? b : { ...b, voorwaarden: start.find(x => x.id === b.id)?.voorwaarden });
+}
+
 // vers = opnieuw ophalen (na een wijziging, of als de patiënt de app opent)
 export async function laadSchemas({ vers = false } = {}) {
   if (geladen && !vers) return geladen;
@@ -43,7 +53,10 @@ export async function laadSchemas({ vers = false } = {}) {
   const uit = [];
   for (const id of SCHEMA_IDS) {
     const rij = rijen.find(r => r.id === id);
-    if (rij?.inhoud?.blokken) { uit.push({ ...rij.inhoud, id, _bron: 'databank', _bijgewerkt: rij.bijgewerkt }); continue; }
+    if (rij?.inhoud?.blokken) {
+      uit.push({ ...rij.inhoud, blokken: await metVoorwaarden(id, rij.inhoud.blokken), id, _bron: 'databank', _bijgewerkt: rij.bijgewerkt });
+      continue;
+    }
     try { uit.push({ ...(await uitBestand(id)), id, _bron: 'bestand' }); } catch { /* offline en nog niet bewaard */ }
   }
   geladen = uit;
@@ -62,15 +75,17 @@ export function blokVoorWeek(schema, week) {
   return schema.blokken.find(b => week >= b.van && (b.tot == null || week < b.tot)) || null;
 }
 
-// Wat de patiënt ziet: { blok, wijze: 'auto' | 'vast' | 'uit' | 'geen-datum' }
+// Wat de patiënt ziet: { blok, wijze: 'vrij' | 'start' | 'uit' | 'geen-datum' | 'voor-operatie' }
+// 'start' = de therapeut gaf nog niets vrij: de patiënt blijft op de eerste stap, hoeveel weken er ook voorbij zijn.
 export function huidigBlok(schema, week, instelling) {
   if (instelling?.uit) return { blok: null, wijze: 'uit' };
   if (instelling?.blok) {
     const b = schema.blokken.find(x => x.id === instelling.blok);
-    if (b) return { blok: b, wijze: 'vast' };
+    if (b) return { blok: b, wijze: 'vrij' };
   }
   if (week == null) return { blok: null, wijze: 'geen-datum' };
-  return { blok: blokVoorWeek(schema, week), wijze: 'auto' };
+  if (week < 0) return { blok: null, wijze: 'voor-operatie' };
+  return { blok: schema.blokken[0] || null, wijze: 'start' };
 }
 
 export const hoortBij = (schema, protocolId) => (schema.protocollen || []).includes(protocolId);
@@ -147,54 +162,99 @@ export function patientOefening(schema, blok, nr, esc) {
 
 // ---------- Therapeut: paneel bij de opvolging van een patiënt ----------
 
-export async function schemaPanelen(box, t, herlaad) {
+const vandaag = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const dagTekst = d => new Date(d + 'T00:00:00').toLocaleDateString('nl-BE', { day: 'numeric', month: 'long', year: 'numeric' });
+
+// doelen = voortgang van de huidige fase: { fase, voldaan, totaal }
+export async function schemaPanelen(box, t, herlaad, doelen) {
   const { esc } = ctx;
   const schemas = (await laadSchemas()).filter(s => hoortBij(s, t.protocol_id));
   if (!schemas.length) { box.innerHTML = ''; return; }
+  let licht = null, lichtGekend = true;
+  try { licht = huidigLicht(await bron.sessiesVan(t.patient_id), vandaag()); } catch { lichtGekend = false; }
   const weken = t.startdatum ? Math.floor((Date.now() - new Date(t.startdatum + 'T00:00:00').getTime()) / (7 * 864e5)) : null;
+  const openDoelen = doelen ? doelen.totaal - doelen.voldaan : 0;
+  const stap = (s, b) => `stap ${s.blokken.indexOf(b) + 1} van ${s.blokken.length}: ${b.titel}`;
+  const stand = s => {
+    const nu = huidigBlok(s, weken, (t.schemas || {})[s.id]);
+    const i = s.blokken.indexOf(nu.blok);
+    return { ...nu, vorige: s.blokken[i - 1], volgende: i < 0 ? null : s.blokken[i + 1], auto: blokVoorWeek(s, weken) };
+  };
+
   box.innerHTML = schemas.map(s => {
     const inst = (t.schemas || {})[s.id];
-    const auto = blokVoorWeek(s, weken);
-    const { blok, wijze } = huidigBlok(s, weken, inst);
-    const ziet = wijze === 'uit' ? 'niets (verborgen)'
-      : blok ? `${blok.titel} (${blok.poort})${wijze === 'vast' ? ' · <b>vastgezet</b>' : ' · automatisch'}`
+    const { blok, wijze, vorige, volgende, auto } = stand(s);
+    const ziet = blok ? `<b>${esc(stap(s, blok))}</b>${wijze === 'vrij' && inst.sinds ? ` · vrijgegeven op ${dagTekst(inst.sinds)}` : ''}`
+      : wijze === 'uit' ? 'niets (verborgen)'
       : wijze === 'geen-datum' ? 'niets: er is geen operatiedatum ingevuld' : 'niets: de operatie is nog niet voorbij';
+    const teVroeg = volgende && weken != null && weken < volgende.van;
+    const nog = teVroeg ? volgende.van - weken : 0;
+    const regel = (ok, tekst) => `<li class="${ok ? 'ok' : 'nog'}">${tekst}</li>`;
     return `
       <div class="paneel schema-paneel">
         <h2>${esc(s.titel_therapeut || s.titel)}${s.status === 'concept' ? ' <span class="label label-concept">concept</span>' : ''}</h2>
-        <p>Volgens de datum: ${weken != null ? `week ${weken} → <b>${esc(auto ? `${auto.titel} (${auto.poort})` : '—')}</b>` : 'geen operatiedatum'}<br>
-          De patiënt ziet: ${ziet}</p>
+        <p>De patiënt ziet: ${ziet}${weken != null && auto && auto !== blok && wijze !== 'uit' ? `<br><span class="hulp">Volgens de datum (week ${weken}) kan hij ten vroegste aan ${esc(stap(s, auto))} zitten.</span>` : ''}</p>
+        ${volgende ? `
+        <h3 class="schema-plaats">Voor je ${esc(stap(s, volgende))} vrijgeeft</h3>
+        <ul class="schema-voorwaarden">
+          ${weken == null ? regel(false, 'Er is geen operatiedatum ingevuld: kijk de week zelf na.')
+            : regel(!teVroeg, `Ten vroegste vanaf week ${volgende.van}${teVroeg ? ` · nog ${nog} ${nog === 1 ? 'week' : 'weken'}` : ' · bereikt'}`)}
+          ${doelen?.totaal ? regel(!openDoelen, `Doelen van fase ${doelen.fase}: ${doelen.voldaan} van ${doelen.totaal} voldaan`) : ''}
+          ${licht ? regel(licht.kleur === 'groen', `Laatste feedback (${dagTekst(licht.datum)}): ${LICHT[licht.kleur].naam.toLowerCase()}${licht.redenen.length ? `, ${esc(licht.redenen.join(', '))}` : ''}`)
+            : `<li>${lichtGekend ? 'Geen recente feedback van de patiënt' : 'De feedback van de patiënt kon niet opgehaald worden'}</li>`}
+          ${(volgende.voorwaarden || []).map(v => `<li>Zelf na te gaan: ${esc(v)}</li>`).join('')}
+        </ul>` : blok ? '<p class="hulp">Dit is de laatste stap.</p>' : ''}
         <div class="knoppen">
-          <button class="knop knop-hoofd" data-bijsturen="${esc(s.id)}">Bijsturen</button>
+          ${volgende ? `<button class="knop knop-hoofd" data-schema-vrij="${esc(s.id)}" ${teVroeg ? 'disabled' : ''}>Volgende stap vrijgeven</button>` : ''}
+          ${vorige ? `<button class="knop knop-plat" data-schema-terug="${esc(s.id)}">Eén stap terug</button>` : ''}
+          <button class="knop knop-plat" data-bijsturen="${esc(s.id)}">Andere stap kiezen</button>
           <a class="knop knop-plat" href="#/schema/${encodeURIComponent(s.id)}${blok ? '/' + encodeURIComponent(blok.id) : ''}">Schema bekijken</a>
         </div>
       </div>`;
   }).join('');
-  box.querySelectorAll('[data-bijsturen]').forEach(k => k.addEventListener('click', async () => {
-    const s = schemas.find(x => x.id === k.dataset.bijsturen);
-    const inst = (t.schemas || {})[s.id] || {};
-    const auto = blokVoorWeek(s, weken);
+
+  const zet = async (s, waarde, tekst) => {
+    try { await bron.wijzigTraject(t.id, { schemas: { ...(t.schemas || {}), [s.id]: waarde } }); ctx.melding(tekst); herlaad(); }
+    catch (e) {
+      ctx.melding(/schemas/i.test(e.message || '') ? 'Voer eerst 018_oefenschemas.sql uit in Supabase.' : (e.message || 'Er liep iets mis.'));
+    }
+  };
+  const naar = (s, b) => zet(s, { blok: b.id, sinds: vandaag() }, `De patiënt ziet nu ${stap(s, b)}.`);
+  const koppel = (naam, fn) => box.querySelectorAll(`[data-${naam}]`).forEach(k =>
+    k.addEventListener('click', () => fn(schemas.find(x => x.id === k.getAttribute(`data-${naam}`)))));
+
+  koppel('schema-vrij', async s => {
+    const { volgende } = stand(s);
+    const letOp = [
+      weken == null ? 'Er is geen operatiedatum ingevuld, dus de week kan niet nagekeken worden.' : '',
+      openDoelen > 0 ? `Nog niet voldaan in fase ${doelen.fase}: ${openDoelen} van ${doelen.totaal} doelen.` : '',
+      licht && licht.kleur !== 'groen' ? `De laatste feedback van de patiënt is ${LICHT[licht.kleur].naam.toLowerCase()}.` : ''
+    ].filter(Boolean);
+    if (!await ctx.bevestig('Volgende stap vrijgeven?',
+      `${letOp.length ? `Let op: ${letOp.join(' ')} ` : ''}De patiënt ziet daarna ${stap(s, volgende)}.`, 'Vrijgeven')) return;
+    naar(s, volgende);
+  });
+  koppel('schema-terug', async s => {
+    const { vorige } = stand(s);
+    if (await ctx.bevestig('Eén stap terug?', `De patiënt ziet daarna weer ${stap(s, vorige)}.`, 'Terugzetten')) naar(s, vorige);
+  });
+  koppel('bijsturen', async s => {
+    const { blok, wijze } = stand(s);
+    const nu = wijze === 'uit' ? 'uit' : blok?.id || s.blokken[0].id;
     const r = await ctx.dialoog({
-      titel: `${s.titel}: bijsturen`, okTekst: 'Bewaren',
+      titel: `${s.titel}: andere stap`, okTekst: 'Bewaren',
       velden: [
-        { soort: 'uitleg', tekst: 'Standaard volgt de patiënt de weken na de operatie. Bij een bijkomende ingreep of tragere progressie zet je hier zelf een blok vast.' },
-        { naam: 'keuze', label: 'Wat ziet deze patiënt?', soort: 'keuze', waarde: inst.uit ? 'uit' : inst.blok || '', opties: [
-          { waarde: '', label: `Automatisch volgens de datum${auto ? ` (nu ${auto.titel})` : ''}` },
-          ...s.blokken.map(b => ({ waarde: b.id, label: `Vastzetten op ${b.titel} (${b.poort})` })),
+        { soort: 'uitleg', tekst: 'Kies zelf de stap, bijvoorbeeld als de patiënt later instapt of na een bijkomende ingreep. De app houdt je hier niet tegen als de week nog niet bereikt is.' },
+        { naam: 'keuze', label: 'Wat ziet deze patiënt?', soort: 'keuze', waarde: nu, opties: [
+          ...s.blokken.map((b, i) => ({ waarde: b.id, label: `Stap ${i + 1}: ${b.titel}${weken != null && weken < b.van ? ' (week nog niet bereikt)' : ''}` })),
           { waarde: 'uit', label: 'Niet tonen aan de patiënt' }
         ] }
       ]
     });
-    if (!r) return;
-    const nieuw = { ...(t.schemas || {}) };
-    if (r.keuze === '') delete nieuw[s.id];
-    else if (r.keuze === 'uit') nieuw[s.id] = { uit: true };
-    else nieuw[s.id] = { blok: r.keuze };
-    try { await bron.wijzigTraject(t.id, { schemas: nieuw }); ctx.melding('Bewaard.'); herlaad(); }
-    catch (e) {
-      ctx.melding(/schemas/i.test(e.message || '') ? 'Voer eerst 018_oefenschemas.sql uit in Supabase.' : (e.message || 'Er liep iets mis.'));
-    }
-  }));
+    if (!r || (r.keuze === nu && wijze !== 'start' && (blok || wijze === 'uit'))) return;
+    if (r.keuze === 'uit') zet(s, { uit: true }, 'De patiënt ziet dit schema niet meer.');
+    else naar(s, s.blokken.find(b => b.id === r.keuze));
+  });
 }
 
 // ---------- Therapeut: overzicht van alle blokken, met aanpassen ----------
@@ -298,7 +358,7 @@ export async function toonSchema(delen) {
     </li>`;
   inhoud.innerHTML = `
     <h1>${esc(s.titel_therapeut || s.titel)}${s.status === 'concept' ? ' <span class="label label-concept">concept</span>' : ''}</h1>
-    <p class="ondertitel">De patiënt ziet enkel het blok dat bij zijn week hoort (of het blok dat je vastzet), in patiënttaal.</p>
+    <p class="ondertitel">De patiënt ziet enkel de stap die je voor hem vrijgaf, in patiënttaal. De week is de vroegste datum.</p>
     <p class="hulp">${s._bron === 'databank'
       ? `Aangepast in de app${s._bijgewerkt ? ` · laatst bewaard op ${new Date(s._bijgewerkt).toLocaleString('nl-BE', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}` : ''}.`
       : 'Dit is nog de startinhoud uit het werkboek. Je eerste wijziging bewaart het schema in de databank; vanaf dan geldt jouw versie, ook voor de patiënt.'}
@@ -311,8 +371,9 @@ export async function toonSchema(delen) {
         ${b.id === blok.id ? 'aria-current="page"' : ''}>${esc(b.titel)}</a>`).join('')}</nav>
     <div class="strook-kop">
       <h2>${esc(blok.titel)} <span class="hulp">· ${esc(blok.poort || '')}</span></h2>
-      <button class="knop knop-plat klein" id="blok-wijzig" ${online ? '' : 'disabled'}>Weken en poort wijzigen</button>
+      <button class="knop knop-plat klein" id="blok-wijzig" ${online ? '' : 'disabled'}>Weken en voorwaarden wijzigen</button>
     </div>
+    ${blok.voorwaarden?.length ? `<p class="hulp">Voor je deze stap vrijgeeft:</p><ul class="schema-voorwaarden">${blok.voorwaarden.map(v => `<li>${esc(v)}</li>`).join('')}</ul>` : ''}
     ${th.length ? `<h3 class="schema-plaats">Thuis</h3><ul class="schema-lijst">${th.map(kaart).join('')}</ul>` : ''}
     ${praktijk.length ? `<h3 class="schema-plaats">Samen met je kine in de praktijk</h3><ul class="schema-lijst">${praktijk.map(kaart).join('')}</ul>` : ''}
     ${blok.oefeningen.length ? '' : '<div class="leeg">Nog geen oefeningen in dit blok.</div>'}
@@ -339,16 +400,17 @@ export async function toonSchema(delen) {
   });
 
   $('#blok-wijzig')?.addEventListener('click', async () => {
-    const r = await ctx.dialoog({ titel: `${blok.titel}: weken en poort`, okTekst: 'Bewaren', velden: [
-      { soort: 'uitleg', tekst: 'Week 0 is de eerste week na de operatie. De patiënt ziet dit blok vanaf de week "van" tot vóór de week "tot".' },
+    const r = await ctx.dialoog({ titel: `${blok.titel}: weken en voorwaarden`, okTekst: 'Bewaren', velden: [
+      { soort: 'uitleg', tekst: 'Week 0 is de eerste week na de operatie. Je kan deze stap ten vroegste vrijgeven vanaf de week "van".' },
       { naam: 'van', label: 'Van week', type: 'number', inputmode: 'numeric', waarde: blok.van, verplicht: true },
       { naam: 'tot', label: 'Tot week', type: 'number', inputmode: 'numeric', waarde: blok.tot ?? '', hulp: 'Leeg = en verder.' },
-      { naam: 'poort', label: 'Poort (enkel voor het team)', waarde: blok.poort || '' }
+      { naam: 'poort', label: 'Poort (enkel voor het team)', waarde: blok.poort || '' },
+      { naam: 'voorwaarden', label: 'Voorwaarden om deze stap vrij te geven', soort: 'tekstvak', rijen: 4, waarde: (blok.voorwaarden || []).join('\n'), hulp: 'Eén voorwaarde per regel. Enkel voor het team.' }
     ] });
     if (!r) return;
     const van = Number(r.van), tot = r.tot === '' ? null : Number(r.tot);
     if (!Number.isFinite(van) || van < 0 || (tot != null && !(tot > van))) { ctx.melding('"Tot" moet groter zijn dan "van".'); return; }
-    bewaar(s, metBlok(b => { b.van = van; b.tot = tot; b.poort = r.poort; b.titel = blokTitel(b); }), blok.id);
+    bewaar(s, metBlok(b => { b.van = van; b.tot = tot; b.poort = r.poort; b.voorwaarden = regels(r.voorwaarden); b.titel = blokTitel(b); }), blok.id);
   });
 
   $('#regel-nieuw')?.addEventListener('click', async () => {
