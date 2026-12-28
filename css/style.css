@@ -224,8 +224,8 @@ dialog textarea { min-height: 260px; resize: vertical; }
 .keuzeknoppen legend { padding: 0; margin-bottom: 8px; font-size: 1rem; font-weight: 600; color: var(--tekst); }
 .keuzeknoppen-smal { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .keuzeknoppen-smal .hulp { grid-column: 1 / -1; }
-dialog .keuzeknop { position: relative; display: block; cursor: pointer; font-size: 1rem; color: var(--tekst); }
-dialog .keuzeknop input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
+.reeks-form .keuzeknop, dialog .keuzeknop { position: relative; display: block; cursor: pointer; font-size: 1rem; color: var(--tekst); }
+.reeks-form .keuzeknop input, dialog .keuzeknop input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
 .keuzeknop span { display: flex; align-items: center; min-height: var(--min-knop); padding: 8px 14px; border: 1.5px solid var(--rand-sterk); border-radius: 4px; background: var(--kaart); }
 .keuzeknoppen-smal .keuzeknop span { justify-content: center; padding: 8px 0; font-weight: 600; }
 .keuzeknop input:checked + span { background: var(--hoofdkleur); border-color: var(--hoofdkleur); color: #fff; }
@@ -667,6 +667,28 @@ button.kal-dag:active { background: var(--hoofdkleur-licht); }
 .schema-blokken { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 18px; }
 .schema-blokken .knop { min-height: 44px; }
 .schema-lijst { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.video { margin: 14px 0; }
+.video .hulp { margin: 6px 0 0; }
+.video iframe { display: block; width: 100%; max-width: 760px; aspect-ratio: 16 / 9; border: 0; border-radius: var(--radius); background: #000; }
+.video-staand iframe { max-width: 340px; aspect-ratio: 9 / 16; }
+.schema-aandacht { margin: 12px 0; padding: 12px 14px; border-left: 4px solid #a86b00; background: #fdf6e7; }
+.schema-aandacht ul { margin: 6px 0 0; padding-left: 1.2em; line-height: 1.5; }
+.schema-reeksen summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; color: var(--hoofdkleur); }
+.reeks-lijst { list-style: none; margin: 0; padding: 0; }
+.reeks-lijst > li { padding: 14px 0; border-top: 1px solid var(--rand); }
+.reeks-lijst h4 { margin: 0 0 4px; font-size: 1rem; }
+.reeks-lijst p:empty { display: none; }
+.reeks-regel { margin: 0 0 10px; }
+.reeks-form { display: grid; gap: 12px; max-width: 560px; }
+.reeks-form > * { margin: 0; justify-self: stretch; }
+.reeks-form [data-erbij] { justify-self: start; }
+.reeks-rij { display: grid; grid-template-columns: 76px 1fr 1fr; gap: 10px; align-items: end; margin-bottom: 10px; }
+.reeks-rij > span { font-weight: 600; min-height: var(--min-knop); display: flex; align-items: center; }
+.reeks-rij label { font-size: .9rem; }
+.reeks-rij input { display: block; width: 100%; min-height: var(--min-knop); margin-top: 4px; padding: 8px 10px; font: inherit; font-size: 1rem; border: 1.5px solid var(--rand-sterk); border-radius: 4px; background: var(--kaart); color: var(--tekst); }
+.schema-voorwaarden { margin: 6px 0 14px; padding-left: 1.3em; line-height: 1.5; }
+.schema-voorwaarden .ok { color: var(--hoofdkleur); font-weight: 600; list-style: '✓ '; }
+.schema-voorwaarden .nog { color: #a86b00; font-weight: 600; list-style: '○ '; }
 .schema-vak h3 { margin: 0 0 4px; }
 .schema-vaktekst { margin-top: 12px; }
 .schema-vaktekst summary, .schema-bron summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; color: var(--hoofdkleur); }

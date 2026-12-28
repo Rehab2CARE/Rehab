@@ -485,7 +485,7 @@ async function opvolgingVoor(box, p, herlaad) {
       </div>
     </div>
     <div id="schema-panelen"></div>`;
-  schemaPanelen(box.querySelector('#schema-panelen'), t, herlaad).catch(() => {});
+  schemaPanelen(box.querySelector('#schema-panelen'), t, herlaad, { fase: t.huidige_fase, voldaan: vg.voldaan, totaal: vg.totaal }).catch(() => {});
 
   const fout = e => ctx.melding(e.message || 'Er liep iets mis.');
   koppelAfvinken(box.querySelector('.voortgang'), t, huidig, herlaad);

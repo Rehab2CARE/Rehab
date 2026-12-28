@@ -151,6 +151,46 @@ update public.oefensessies set pijn = 9;
 do $$ begin assert (select gezien_op is null from public.oefensessies), 'aangepaste feedback: opnieuw niet gezien'; end $$;
 select set_config('test.uid', '00000000-0000-0000-0000-00000000000b', false);
 update public.oefensessies set gezien_op = now();
+
+-- Reeksen (026): de patiënt schrijft en leest enkel de eigen rijen, het team alles, zonder rol niets
+reset role;
+insert into public.patienten (id, code, naam) values ('00000000-0000-0000-0000-00000000000a', 'PT-ANDER1', 'Ander');
+insert into public.oefenreeksen (patient_id, schema_id, oefening, datum, reeksen) values
+  ('00000000-0000-0000-0000-00000000000a', 'quadriceps', 'slr', '2026-01-01', '[{"gewicht":null,"aantal":10}]');
+set role authenticated;
+select set_config('test.uid', '00000000-0000-0000-0000-00000000000d', false);
+do $$ declare n int; begin
+  assert (select count(*) = 0 from public.oefenreeksen), 'patiënt ziet geen reeksen van een ander';
+  insert into public.oefenreeksen (patient_id, schema_id, oefening, reeksen) values (auth.uid(), 'quadriceps', 'slr', '[{"gewicht":1.5,"aantal":12}]')
+    on conflict (patient_id, schema_id, oefening, plaats, datum) do update set reeksen = excluded.reeksen;
+  insert into public.oefenreeksen (patient_id, schema_id, oefening, reeksen, gehaald) values (auth.uid(), 'quadriceps', 'slr', '[{"gewicht":2,"aantal":12}]', true)
+    on conflict (patient_id, schema_id, oefening, plaats, datum) do update set reeksen = excluded.reeksen, gehaald = excluded.gehaald;
+  assert (select count(*) = 1 and bool_and(gehaald) from public.oefenreeksen), 'zelfde dag en oefening: aangepast, niet dubbel';
+  begin
+    insert into public.oefenreeksen (patient_id, schema_id, oefening, reeksen) values ('00000000-0000-0000-0000-00000000000a', 'quadriceps', 'laq', '[{"aantal":1}]');
+    raise exception 'FOUT: patiënt schrijft bij een ander';
+  exception when insufficient_privilege then null; end;
+  begin
+    update public.oefenreeksen set patient_id = '00000000-0000-0000-0000-00000000000a';
+    raise exception 'FOUT: patiënt verplaatst een rij naar een ander';
+  exception when insufficient_privilege then null; end;
+  begin
+    insert into public.oefenreeksen (patient_id, schema_id, oefening, reeksen) values (auth.uid(), 'quadriceps', 'laq', '{"a":1}');
+    raise exception 'FOUT: reeksen moet een lijst zijn';
+  exception when check_violation then null; end;
+  begin
+    insert into public.oefenreeksen (patient_id, schema_id, oefening, reeksen) values (auth.uid(), 'quadriceps', 'laq', '[]');
+    raise exception 'FOUT: lege lijst';
+  exception when check_violation then null; end;
+  delete from public.oefenreeksen; get diagnostics n = row_count;
+  assert n = 0, 'patiënt wist geen reeksen';
+end $$;
+select set_config('test.uid', '00000000-0000-0000-0000-00000000000b', false);
+do $$ begin assert (select count(*) = 2 from public.oefenreeksen), 'team ziet alle reeksen'; end $$;
+reset role;
+delete from public.patienten where code = 'PT-ANDER1';
+do $$ begin assert (select count(*) = 1 from public.oefenreeksen), 'patiënt gewist: reeksen mee gewist'; end $$;
+
 reset role;
 select set_config('test.uid', '', false);
 delete from auth.users where email = 'camille@test.be'; -- account van de collega gewist: niets blokkeert

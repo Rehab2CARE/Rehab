@@ -16,10 +16,12 @@ import * as bron from './bron.js';
 import { gekozenFiches, leegSelectie, bijSelectieWijziging } from './delen.js';
 import { toonPatientResultaten } from './testen.js';
 import { koppelKalender, dagAanduiden, bedankTekst, vandaag as vandaagLokaal, dagenGeleden, datumKort } from './sessies.js';
-import { WACHTRIJ_SLEUTEL, laadWachtrij, zetInWachtrij, nietVerstuurd, samenvoegen, metWachtrij, verstuurWachtrij } from './wachtrij.js';
+import { reeksenVak, reeksenSamen, reeksenBezig } from './reeksen.js';
+import { WACHTRIJ_SLEUTEL, laadWachtrij, zetInWachtrij, nietVerstuurd, samenvoegen, metWachtrij, wachtendeReeksen, verstuurWachtrij } from './wachtrij.js';
 import { huidigLicht, ongezien, patientTekst, redenenPatient, LICHT, GRENZEN, DRINGEND } from './verkeerslicht.js';
 import { faseTitel, slotenHtml, vooruitgangHtml } from './vooruitgang.js';
-import { laadSchemas, huidigBlok, hoortBij, patientSectie, patientOefening, thuisKaarten } from './schemas.js';
+import { videoSpeelt } from './video.js';
+import { laadSchemas, huidigBlok, hoortBij, patientSectie, patientOefening, thuisKaarten, plaatsVan } from './schemas.js';
 
 let ctx = null;          // hulpmiddelen uit app.js (zie initPatienten)
 let blobUrl = null;      // blob-URL van de geopende fiche in de patiëntweergave
@@ -623,6 +625,7 @@ let resultaten = []; // testresultaten (enkel als zichtbaar), uit mijn_testresul
 let sessies = [];    // eigen oefenkalender (een ingave per dag)
 let therapeut = '';  // naam van de eigen therapeut ('' = niet ingesteld)
 let games = false;    // mag deze patiënt de spellen zien (per patiënt aan te zetten door het team)
+let reeksen = null;   // genoteerde reeksen bij het oefenschema (null = nog niet in de databank, dan niets tonen)
 let schemas = [];    // oefenschema's (data/schema-*.json) die met de weken na de operatie meegaan
 const kalOpties = { verschuiving: 0, klikbaar: true };
 
@@ -659,7 +662,7 @@ export async function startVoorbeeld() {
   beginPatientScherm();
   toonPatient();
   document.addEventListener('visibilitychange', async () => {
-    if (!document.hidden && await werkVoorbeeldBij() && !$('#dialoog').open && ctx.pad()[0] !== 'games') toonPatient();
+    if (!document.hidden && await werkVoorbeeldBij() && !$('#dialoog').open && ctx.pad()[0] !== 'games' && !videoSpeelt() && !reeksenBezig()) toonPatient();
   });
 }
 
@@ -667,7 +670,7 @@ async function werkVoorbeeldBij() {
   try {
     const [g, s] = await Promise.all([bron.bekijkAlsPatient(voorbeeld.id), laadSchemas({ vers: true })]);
     await haalFicheBestanden(g.programmas); // dezelfde lokale kopie als die van de therapeut: enkel aanvullen, niets wissen
-    ({ programmas, opvolging, resultaten, sessies, therapeut, games } = g);
+    ({ programmas, opvolging, resultaten, sessies, therapeut, games, reeksen } = g);
     schemas = s;
     return true;
   } catch { return false; }
@@ -686,6 +689,7 @@ export async function startPatient() {
   sessies = (await db.get('mijnSessies')) || [];
   therapeut = (await db.get('mijnTherapeut')) || '';
   games = !!(await db.get('mijnGames'));
+  reeksen = (await db.get('mijnReeksen')) || null;
   await laadWachtrij();
   schemas = await laadSchemas();
   beginPatientScherm();
@@ -705,8 +709,10 @@ async function verstuurFeedback() {
   const verstuurd = await verstuurWachtrij();
   if (verstuurd.length) {
     verzendTeller++;
-    sessies = samenvoegen(sessies, verstuurd);
+    const van = soort => verstuurd.filter(x => x.soort === soort).map(x => x.velden);
+    sessies = samenvoegen(sessies, van('sessie'));
     await db.put('mijnSessies', sessies);
+    if (van('reeksen').length) { reeksen = reeksenSamen(reeksen || [], van('reeksen')); await db.put('mijnReeksen', reeksen); }
     if (!$('#dialoog').open && isDagScherm()) toonPatient();
   }
   return verstuurd;
@@ -714,14 +720,15 @@ async function verstuurFeedback() {
 const isDagScherm = () => ['', 'kalender'].includes(ctx.pad()[0] || ''); // enkel daar is de feedback te zien
 
 const datumLijst = dagen => dagen.map(datumKort).join(', ');
+const wachtNaam = () => nietVerstuurd('sessie').length ? 'je feedback' : 'je genoteerde reeksen';
 const wachtMelding = () => {
   const dagen = nietVerstuurd();
-  return dagen.length ? `<p class="signaal" id="niet-verstuurd" role="status"><b>Nog niet verstuurd:</b> je feedback van ${datumLijst(dagen)}.
+  return dagen.length ? `<p class="signaal" id="niet-verstuurd" role="status"><b>Nog niet verstuurd:</b> ${wachtNaam()} van ${datumLijst(dagen)}.
     Je kinesitherapeut ziet die nog niet. Versturen gebeurt vanzelf als je internet hebt en de app open staat.</p>` : '';
 };
 
 // Alle persoonlijke gegevens van de patiënt op dit toestel (de fiches zelf zijn niet persoonlijk)
-const PATIENT_SLEUTELS = ['mijnProgrammas', 'mijnOpvolging', 'mijnTestresultaten', 'mijnSessies', 'mijnTherapeut', 'mijnGames', 'mijnEigenaar', WACHTRIJ_SLEUTEL];
+const PATIENT_SLEUTELS = ['mijnProgrammas', 'mijnOpvolging', 'mijnTestresultaten', 'mijnSessies', 'mijnTherapeut', 'mijnGames', 'mijnReeksen', 'mijnEigenaar', WACHTRIJ_SLEUTEL];
 async function wisPatientKopie() {
   for (const s of PATIENT_SLEUTELS) await db.del(s);
   await laadWachtrij();
@@ -759,6 +766,11 @@ async function werkPatientBij() {
       sessies = vers;
       await db.put('mijnSessies', sessies);
     } catch { /* nog geen oefensessies in de databank */ }
+    try {
+      let teller, vers;
+      do { teller = verzendTeller; vers = await bron.mijnReeksen(); } while (teller !== verzendTeller);
+      reeksen = vers; await db.put('mijnReeksen', reeksen);
+    } catch { /* nog niet in de databank (026) */ }
     try { therapeut = await bron.mijnTherapeut(); await db.put('mijnTherapeut', therapeut); } catch { /* nog niet in de databank (022) */ }
     try { games = await bron.mijnGames(); await db.put('mijnGames', games); } catch { /* nog niet in de databank (024) */ }
     // Bestanden van de fiches lokaal bewaren, zodat het programma ook zonder internet werkt
@@ -767,7 +779,7 @@ async function werkPatientBij() {
     if (weg.length) await db.deleteFiches(weg);
     programmas = nieuw;
     await db.put('mijnProgrammas', nieuw);
-    if (!$('#dialoog').open && ctx.pad()[0] !== 'games') toonPatient(); // een spel niet onderbreken
+    if (!$('#dialoog').open && ctx.pad()[0] !== 'games' && !videoSpeelt() && !reeksenBezig()) toonPatient(); // een spel of video niet onderbreken
   } catch { /* offline of server onbereikbaar: laatst gekende programma tonen */ }
   bezig = false;
 }
@@ -857,17 +869,17 @@ function toonMijnProgramma(pagina = null) {
   const lichtTekst = licht && patientTekst(licht.kleur, deel, therapeut || 'je kinesitherapeut');
   const heeftResultaten = resultaten.some(r => (r.tests || []).length);
   const blokken = mijnSchemaBlokken();
-  const beschikbaar = { vooruitgang: opvolging.length > 0, resultaten: heeftResultaten, oefenen: zichtbaar.length > 0 || blokken.length > 0, kalender: zichtbaar.length > 0 };
+  const beschikbaar = { vooruitgang: opvolging.length > 0, resultaten: heeftResultaten, oefenen: zichtbaar.length > 0 || blokken.length > 0, kalender: zichtbaar.length > 0 || blokken.length > 0 };
   const vandaagIngevuld = dagen.some(s => s.datum === vandaagLokaal());
   // Een dag aanduiden en feedback geven (vanop het startscherm of in de kalender)
   const aanduiden = async datum => {
-    const velden = await dagAanduiden(ctx.profielId(), datum, dagen.find(s => s.datum === datum), zichtbaar, deel);
+    const velden = await dagAanduiden(ctx.profielId(), datum, dagen.find(s => s.datum === datum), zichtbaar, deel, blokken.length > 0);
     if (!velden) return;
     if (voorbeeld) { ctx.melding('Patiëntenmodus: deze feedback is niet bewaard.'); return; }
     try { await zetInWachtrij(velden); } catch { ctx.melding('Bewaren op dit toestel lukte niet. Probeer het opnieuw.'); return; }
     // Bij een trage verbinding niet blijven wachten: het versturen loopt verder op de achtergrond
     await Promise.race([verstuurFeedback().catch(() => {}), new Promise(r => setTimeout(r, 8000))]);
-    ctx.melding(bedankTekst(velden, deel, !nietVerstuurd().includes(datum)));
+    ctx.melding(bedankTekst(velden, deel, !nietVerstuurd('sessie').includes(datum)));
     if (!$('#dialoog').open) toonPatient();
   };
   if (pagina && !beschikbaar[pagina]) { location.replace('#/'); return; }
@@ -917,7 +929,7 @@ function toonMijnProgramma(pagina = null) {
       // Eerst nog proberen te versturen; lukt dat niet, dan zeggen dat die feedback verloren gaat
       await Promise.race([verstuurFeedback().catch(() => {}), new Promise(r => setTimeout(r, 8000))]);
       const wacht = nietVerstuurd();
-      if (wacht.length && !await ctx.bevestig('Feedback nog niet verstuurd', `Je feedback van ${datumLijst(wacht)} is nog niet verstuurd en gaat verloren als je nu afmeldt.`, 'Toch afmelden')) return;
+      if (wacht.length && !await ctx.bevestig('Feedback nog niet verstuurd', `Wat je invulde op ${datumLijst(wacht)} is nog niet verstuurd en gaat verloren als je nu afmeldt.`, 'Toch afmelden')) return;
       try { await bron.afmelden(); } catch { /* offline */ }
       await db.del('profiel');
       await wisPatientKopie();
@@ -992,6 +1004,20 @@ function toonSchemaOefening(schemaId, nr) {
   document.title = def.naam || x.schema.titel;
   inhoud.innerHTML = html;
   window.scrollTo(0, 0);
+  const vak = $('#mijn-reeksen');
+  if (!reeksen) { vak.remove(); return; }
+  const o = x.blok.oefeningen[nr];
+  reeksenVak(vak.querySelector('.reeks-vak'), {
+    ctx, o, rijen: reeksenSamen(reeksen, voorbeeld ? [] : wachtendeReeksen()),
+    basis: { patient_id: voorbeeld ? voorbeeld.id : ctx.profielId(), schema_id: schemaId, blok: x.blok.id, oefening: o.oefening, plaats: plaatsVan(x.schema, o) },
+    bewaar: async rij => {
+      if (voorbeeld) { ctx.melding('Patiëntenmodus: dit is niet bewaard.'); return false; }
+      try { await zetInWachtrij(rij, 'reeksen'); } catch { ctx.melding('Bewaren op dit toestel lukte niet. Probeer het opnieuw.'); return false; }
+      await Promise.race([verstuurFeedback().catch(() => {}), new Promise(r => setTimeout(r, 8000))]);
+      ctx.melding(nietVerstuurd('reeksen').length ? 'Bewaard op dit toestel. Nog niet verstuurd.' : 'Bewaard.');
+      return true;
+    }
+  });
 }
 
 async function toonOefening(itemId) {

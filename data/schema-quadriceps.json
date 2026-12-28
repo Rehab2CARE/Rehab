@@ -1,7 +1,7 @@
 {
   "id": "quadriceps",
   "versie": 1,
-  "status": "concept",
+  "status": "goedgekeurd",
   "titel": "Je bovenbeenspier trainen",
   "titel_therapeut": "Quadricepsschema — oefenselectie en belastingsprogressie",
   "uitleg": "Deze oefeningen maken je bovenbeenspier (quadriceps) stap voor stap sterker. Je kinesitherapeut kiest welke stap bij jou past.",
@@ -9,11 +9,14 @@
   "protocollen": [
     "vkb"
   ],
-  "bron": "Solie e.a., Appendix A — Exercise selection and theoretical load-progressions for quadriceps training after ACL reconstruction. Integraal overgenomen en vertaald (werkboek, tabblad Quadricepsschema). De kolom Poort, de ROM-afspraak van poort 2, de patiënttekst en de uitvoering zijn eigen toevoegingen.",
+  "bron": "Solie e.a., Appendix A — Exercise selection and theoretical load-progressions for quadriceps training after ACL reconstruction. Overgenomen en vertaald (werkboek, tabblad Quadricepsschema). De fase, de ROM-afspraak in open keten, de BFR-dosering vanaf week 12, de oefeningen zonder band in week 3 tot 8, split squat en step-up, de patiënttekst en de uitvoering zijn eigen toevoegingen.",
   "notitie_therapeut": [
-    "Weken volgen de operatiedatum (Solie). Ze schuiven niet op bij een bijkomende ingreep: stuur dan zelf bij per patiënt.",
-    "ROM-afspraak poort 2 aangehouden: open keten met last in 90–45°, tempo 3-1-3, in week 3–8. Daarna de hoeken van Solie.",
-    "Patiënttekst en uitvoering zijn een concept, na te kijken.",
+    "De week (Solie, vanaf de operatiedatum) is de vroegste datum van een stap. De volgende stap opent pas als je ze per patiënt vrijgeeft.",
+    "Vrijgeven kan pas als de patiënt na het oefenen aanduidt dat er geen extra pijn, zwelling of stijfheid is.",
+    "Open keten: starten op criteria (Forelli, 2025) in 90–45°, tempo 3-1-3. Ten vroegste vanaf week 8, na twee sessies met een rustige knie, tegelijk dieper en verder strekken tot 100–0°.",
+    "Bloedstroomband (BFR): enkel in de praktijk, op 40–60 % 1-RM, ook in week 12 tot 16.",
+    "Verzwaren: twee sessies na elkaar alle herhalingen gehaald, met een rustige knie.",
+    "Leg press: voorbeeld. Zonder toestel kies je de split squat of de step-up.",
     "Maximale en explosieve isometrieën (duwen tegen een vast punt, stil houden op één been) gebeuren in de praktijk; de submaximale versies thuis."
   ],
   "oefeningen": {
@@ -72,6 +75,15 @@
         "Klein: lig op je rug met een rol onder je knie. Til je hiel op tot je knie gestrekt is.",
         "Groot: zit op een stoel en strek je knie zo ver als het gaat.",
         "Hou telkens even vast bovenaan en laat rustig zakken."
+      ]
+    },
+    "laq": {
+      "naam": "Knie strekken op een stoel",
+      "plaats": "thuis",
+      "uitvoering": [
+        "Zit op een stoel of tafel, met je knie gebogen.",
+        "Strek je knie rustig, maar niet verder dan hierboven staat.",
+        "Hou even vast en laat rustig zakken."
       ]
     },
     "bfr-tke": {
@@ -201,28 +213,48 @@
       ]
     },
     "legpress-eqi": {
-      "naam": "Beenpers: zo lang mogelijk tegenhouden",
+      "naam": "Leg press: zo lang mogelijk tegenhouden",
       "plaats": "praktijk",
       "uitvoering": [
-        "Je kine stelt een zwaar gewicht in op de beenpers.",
+        "Je kine stelt een zwaar gewicht in op de leg press.",
         "Je houdt het gewicht stil met gebogen knie. Je knie zakt heel traag mee als je spier moe wordt.",
         "Je gaat door tot het niet meer gaat."
       ]
     },
     "legpress-zwaar": {
-      "naam": "Beenpers: zwaar en traag",
+      "naam": "Leg press: zwaar en traag",
       "plaats": "praktijk",
       "uitvoering": [
-        "Je duwt op de beenpers, traag en gecontroleerd.",
+        "Je duwt op de leg press, traag en gecontroleerd.",
         "Het gewicht is zwaar: je haalt maar een paar herhalingen."
       ]
     },
     "legpress-exc": {
-      "naam": "Beenpers: met twee omhoog, met één omlaag",
+      "naam": "Leg press: met twee omhoog, met één omlaag",
       "plaats": "praktijk",
       "uitvoering": [
         "Je duwt het gewicht weg met twee benen.",
         "Daarna laat je het traag terugkomen met enkel je geopereerde been."
+      ]
+    },
+    "split-squat": {
+      "naam": "Split squat met gewicht",
+      "plaats": "praktijk",
+      "uitvoering": [
+        "Zet je geopereerde been vooraan en je andere been een grote stap naar achteren.",
+        "Hou in elke hand een gewicht, zoals je kine het instelt.",
+        "Zak rustig recht naar beneden. Het meeste gewicht blijft op je voorste been.",
+        "Duw je weer omhoog met je voorste been. Je knie blijft in de richting van je tenen."
+      ]
+    },
+    "step-up": {
+      "naam": "Step-up met gewicht",
+      "plaats": "praktijk",
+      "uitvoering": [
+        "Zet je geopereerde been met de hele voet op de trede.",
+        "Hou in elke hand een gewicht, zoals je kine het instelt.",
+        "Stap rustig omhoog met je bovenste been. Duw je niet af met je onderste voet.",
+        "Zak traag terug naar beneden. Je knie blijft in de richting van je tenen."
       ]
     },
     "ckc-snelheid": {
@@ -238,9 +270,10 @@
     {
       "van": 0,
       "tot": 1,
-      "poort": "Vóór poort 1",
+      "poort": "Fase 1",
       "id": "week-0-1",
       "titel": "Week 0–1",
+      "voorwaarden": [],
       "oefeningen": [
         {
           "oefening": "quad-set",
@@ -289,9 +322,12 @@
     {
       "van": 1,
       "tot": 2,
-      "poort": "Vóór poort 1 tot poort 1",
+      "poort": "Fase 1",
       "id": "week-1-2",
       "titel": "Week 1–2",
+      "voorwaarden": [
+        "De oefeningen van de vorige stap gaan met hoogstens 3/10 pijn, en de knie is de volgende dag niet dikker of pijnlijker."
+      ],
       "oefeningen": [
         {
           "oefening": "quad-set",
@@ -354,34 +390,65 @@
     {
       "van": 2,
       "tot": 3,
-      "poort": "Poort 1",
+      "poort": "Fase 1",
       "id": "week-2-3",
       "titel": "Week 2–3",
+      "voorwaarden": [
+        "De oefeningen van de vorige stap gaan met hoogstens 3/10 pijn, en de knie is de volgende dag niet dikker of pijnlijker."
+      ],
       "oefeningen": [
         {
           "oefening": "quad-set",
           "vak": {
             "naam": "Quad set (lang zittend)",
-            "frequentie": "4× per dag",
+            "frequentie": "3× per dag",
             "intensiteit": "Gewicht van het been (ondersteund)",
             "volume": "2–4 reeksen van 10–20 herhalingen",
             "progressie": "Knie verder naar extensie; contractieduur verlengen; doorgroeien naar de straight leg raise; elektrostimulatie erover."
           },
-          "frequentie": "4 keer per dag",
+          "frequentie": "3 keer per dag",
           "intensiteit": "Enkel het gewicht van je been, ondersteund",
           "volume": "2 à 4 reeksen van 10 à 20 keer",
           "progressie": "Strek je knie nog wat verder en hou het aanspannen langer vol. Later ga je over naar het gestrekte been heffen."
         },
         {
+          "oefening": "slr",
+          "vak": {
+            "naam": "Quad set naar straight leg raise",
+            "frequentie": "3× per dag",
+            "intensiteit": "Gewicht van het been",
+            "volume": "2–4 reeksen van 8–15 herhalingen",
+            "progressie": "Last distaal op het scheenbeen opvoeren; elektrostimulatie erover; doorgroeien naar BFR-werk."
+          },
+          "frequentie": "3 keer per dag",
+          "intensiteit": "Enkel het gewicht van je been",
+          "volume": "2 à 4 reeksen van 8 à 15 keer",
+          "progressie": "Je kine hangt een gewichtje aan je onderbeen."
+        },
+        {
+          "oefening": "saq-laq",
+          "vak": {
+            "naam": "SAQ / LAQ",
+            "frequentie": "3× per dag",
+            "intensiteit": "Gewicht van het been",
+            "volume": "2–4 reeksen van 10–20 herhalingen",
+            "progressie": "Contractie-intensiteit en knieflexiehoek opvoeren; elektrostimulatie erover; doorgroeien naar BFR-werk."
+          },
+          "frequentie": "3 keer per dag",
+          "intensiteit": "Enkel het gewicht van je been",
+          "volume": "2 à 4 reeksen van 10 à 20 keer",
+          "progressie": "Span harder op en strek vanuit een grotere buiging."
+        },
+        {
           "oefening": "tke-zit",
           "vak": {
             "naam": "Sitting TKE quad set",
-            "frequentie": "4× per dag",
+            "frequentie": "3× per dag",
             "intensiteit": "Oplopende elastiekweerstand",
             "volume": "2–4 reeksen van 10–20 herhalingen",
             "progressie": "Elastiekweerstand opvoeren; elektrostimulatie erover; doorgroeien naar BFR-werk."
           },
-          "frequentie": "4 keer per dag",
+          "frequentie": "3 keer per dag",
           "intensiteit": "Elastiek, stap voor stap sterker",
           "volume": "2 à 4 reeksen van 10 à 20 keer",
           "progressie": "Neem een sterker elastiek. Later doe je deze oefening in de praktijk met een bloedstroomband."
@@ -398,7 +465,8 @@
           "frequentie": "2 à 3 keer per dag",
           "intensiteit": "Enkel het gewicht van je been, ondersteund",
           "volume": "2 à 4 reeksen van 30 à 45 seconden",
-          "progressie": "Zet de metronoom sneller: meer tikken per minuut."
+          "progressie": "Zet de metronoom sneller: meer tikken per minuut.",
+          "opmerking": "Alternatief: doe deze enkel in de plaats van een andere oefening, als je kine dat zegt."
         },
         {
           "oefening": "prone",
@@ -412,55 +480,76 @@
           "frequentie": "2 à 3 keer per dag",
           "intensiteit": "Enkel het gewicht van je been",
           "volume": "2 à 4 reeksen van 10 à 20 keer",
-          "progressie": "Later buig je daarna ook je knie, en ga je over naar de oefening met de bloedstroomband."
-        },
-        {
-          "oefening": "slr",
-          "vak": {
-            "naam": "Quad set naar straight leg raise",
-            "frequentie": "4× per dag",
-            "intensiteit": "Gewicht van het been",
-            "volume": "2–4 reeksen van 8–15 herhalingen",
-            "progressie": "Last distaal op het scheenbeen opvoeren; elektrostimulatie erover; doorgroeien naar BFR-werk."
-          },
-          "frequentie": "4 keer per dag",
-          "intensiteit": "Enkel het gewicht van je been",
-          "volume": "2 à 4 reeksen van 8 à 15 keer",
-          "progressie": "Je kine hangt een gewichtje aan je onderbeen."
-        },
-        {
-          "oefening": "saq-laq",
-          "vak": {
-            "naam": "SAQ / LAQ",
-            "frequentie": "4× per dag",
-            "intensiteit": "Gewicht van het been",
-            "volume": "2–4 reeksen van 10–20 herhalingen",
-            "progressie": "Contractie-intensiteit en knieflexiehoek opvoeren; elektrostimulatie erover; doorgroeien naar BFR-werk."
-          },
-          "frequentie": "4 keer per dag",
-          "intensiteit": "Enkel het gewicht van je been",
-          "volume": "2 à 4 reeksen van 10 à 20 keer",
-          "progressie": "Span harder op en strek vanuit een grotere buiging."
+          "progressie": "Later buig je daarna ook je knie, en ga je over naar de oefening met de bloedstroomband.",
+          "opmerking": "Alternatief: doe deze enkel in de plaats van een andere oefening, als je kine dat zegt."
         }
       ]
     },
     {
       "van": 3,
       "tot": 4,
-      "poort": "Poort 2",
+      "poort": "Fase 1",
       "id": "week-3-4",
       "titel": "Week 3–4",
+      "voorwaarden": [
+        "De oefeningen van de vorige stap gaan met hoogstens 3/10 pijn, en de knie is de volgende dag niet dikker of pijnlijker.",
+        "Start open keten (Forelli, 2025): pijn onder 3/10, stroke test zero of trace (vanaf 1+ niet starten), volledig strekken en minstens 100° buigen, gestrekt been heffen zonder lag, stappen zonder krukken."
+      ],
       "oefeningen": [
+        {
+          "oefening": "quad-set",
+          "vak": {
+            "naam": "Quad set (lang zittend)",
+            "frequentie": "3× per dag",
+            "intensiteit": "Gewicht van het been (ondersteund)",
+            "volume": "2–4 reeksen van 10–20 herhalingen",
+            "progressie": "Knie verder naar extensie; contractieduur verlengen; doorgroeien naar de straight leg raise; elektrostimulatie erover."
+          },
+          "frequentie": "3 keer per dag",
+          "intensiteit": "Enkel het gewicht van je been, ondersteund",
+          "volume": "2 à 4 reeksen van 10 à 20 keer",
+          "progressie": "Strek je knie nog wat verder en hou het aanspannen langer vol. Later ga je over naar het gestrekte been heffen."
+        },
+        {
+          "oefening": "slr",
+          "vak": {
+            "naam": "Quad set naar straight leg raise",
+            "frequentie": "3× per dag",
+            "intensiteit": "Gewicht van het been",
+            "volume": "2–4 reeksen van 8–15 herhalingen",
+            "progressie": "Last distaal op het scheenbeen opvoeren; elektrostimulatie erover; doorgroeien naar BFR-werk."
+          },
+          "frequentie": "3 keer per dag",
+          "intensiteit": "Enkel het gewicht van je been",
+          "volume": "2 à 4 reeksen van 8 à 15 keer",
+          "progressie": "Je kine hangt een gewichtje aan je onderbeen."
+        },
+        {
+          "oefening": "laq",
+          "vak": {
+            "naam": "LAQ (90–45° knieflexie)",
+            "frequentie": "3× per dag",
+            "intensiteit": "Gewicht van het been",
+            "volume": "2–4 reeksen van 10–20 herhalingen",
+            "progressie": "Last distaal op het scheenbeen opvoeren.",
+            "bereik": "90–45°, tempo 3-1-3. Zelfde oefening als in de praktijk, zonder BFR."
+          },
+          "frequentie": "3 keer per dag",
+          "intensiteit": "Enkel het gewicht van je been",
+          "volume": "2 à 4 reeksen van 10 à 20 keer",
+          "progressie": "Je kine hangt een gewichtje aan je onderbeen.",
+          "bereik": "Strek je knie enkel tussen 90 en 45 graden buiging. Rustig: 3 tellen omhoog, 1 tel vasthouden, 3 tellen omlaag."
+        },
         {
           "oefening": "bfr-tke",
           "vak": {
             "naam": "BFR: sitting TKE quad set",
-            "frequentie": "1–2× per dag",
+            "frequentie": "2–3× per week (in de praktijk)",
             "intensiteit": "Oplopende elastiekweerstand",
             "volume": "2–4 reeksen tot vrijwillige uitputting",
             "progressie": "Elastiekweerstand opvoeren."
           },
-          "frequentie": "1 à 2 keer per dag",
+          "frequentie": "2 à 3 keer per week",
           "intensiteit": "Elastiek, stap voor stap sterker",
           "volume": "2 à 4 reeksen, tot je geen herhaling meer kan",
           "progressie": "Een sterker elastiek."
@@ -469,13 +558,13 @@
           "oefening": "bfr-laq",
           "vak": {
             "naam": "BFR: LAQ",
-            "frequentie": "1–2× per dag",
+            "frequentie": "2–3× per week (in de praktijk)",
             "intensiteit": "Gewicht van het been",
             "volume": "2–4 reeksen tot vrijwillige uitputting",
             "progressie": "Last distaal op het scheenbeen opvoeren; doorgroeien naar de leg extension machine.",
-            "bereik": "Eigen ROM-afspraak poort 2: 90–45° met tempo 3-1-3; pas uitbreiden naar 45–0° als het middenbereik pijnvrij en zonder effusierespons verdragen wordt."
+            "bereik": "Eigen ROM-afspraak: 90–45° met tempo 3-1-3; ten vroegste vanaf week 8, na twee sessies met een rustige knie, tegelijk dieper en verder strekken tot 100–0°."
           },
-          "frequentie": "1 à 2 keer per dag",
+          "frequentie": "2 à 3 keer per week",
           "intensiteit": "Enkel het gewicht van je been",
           "volume": "2 à 4 reeksen, tot je geen herhaling meer kan",
           "progressie": "Een gewichtje aan je onderbeen. Later ga je naar de beenstrekmachine.",
@@ -485,12 +574,12 @@
           "oefening": "bfr-prone-curl",
           "vak": {
             "naam": "BFR: prone quad set naar hamstring curl",
-            "frequentie": "1–2× per dag",
+            "frequentie": "2–3× per week (in de praktijk)",
             "intensiteit": "Gewicht van het been",
             "volume": "2–4 reeksen tot vrijwillige uitputting",
             "progressie": "Knieflexiehoek opvoeren."
           },
-          "frequentie": "1 à 2 keer per dag",
+          "frequentie": "2 à 3 keer per week",
           "intensiteit": "Enkel het gewicht van je been",
           "volume": "2 à 4 reeksen, tot je geen herhaling meer kan",
           "progressie": "Je buigt je knie verder."
@@ -499,12 +588,12 @@
           "oefening": "bfr-slr",
           "vak": {
             "naam": "BFR: quad set naar straight leg raise",
-            "frequentie": "1–2× per dag",
+            "frequentie": "2–3× per week (in de praktijk)",
             "intensiteit": "Gewicht van het been",
             "volume": "2–4 reeksen tot vrijwillige uitputting",
             "progressie": "Last distaal op het scheenbeen opvoeren."
           },
-          "frequentie": "1 à 2 keer per dag",
+          "frequentie": "2 à 3 keer per week",
           "intensiteit": "Enkel het gewicht van je been",
           "volume": "2 à 4 reeksen, tot je geen herhaling meer kan",
           "progressie": "Een gewichtje aan je onderbeen."
@@ -544,20 +633,67 @@
     {
       "van": 4,
       "tot": 6,
-      "poort": "Poort 2",
+      "poort": "Fase 1",
       "id": "week-4-6",
       "titel": "Week 4–6",
+      "voorwaarden": [
+        "De oefeningen van de vorige stap gaan met hoogstens 3/10 pijn, en de knie is de volgende dag niet dikker of pijnlijker."
+      ],
       "oefeningen": [
+        {
+          "oefening": "quad-set",
+          "vak": {
+            "naam": "Quad set (lang zittend)",
+            "frequentie": "3× per dag",
+            "intensiteit": "Gewicht van het been (ondersteund)",
+            "volume": "2–4 reeksen van 10–20 herhalingen",
+            "progressie": "Knie verder naar extensie; contractieduur verlengen; doorgroeien naar de straight leg raise; elektrostimulatie erover."
+          },
+          "frequentie": "3 keer per dag",
+          "intensiteit": "Enkel het gewicht van je been, ondersteund",
+          "volume": "2 à 4 reeksen van 10 à 20 keer",
+          "progressie": "Strek je knie nog wat verder en hou het aanspannen langer vol. Later ga je over naar het gestrekte been heffen."
+        },
+        {
+          "oefening": "slr",
+          "vak": {
+            "naam": "Quad set naar straight leg raise",
+            "frequentie": "3× per dag",
+            "intensiteit": "Gewicht van het been",
+            "volume": "2–4 reeksen van 8–15 herhalingen",
+            "progressie": "Last distaal op het scheenbeen opvoeren; elektrostimulatie erover; doorgroeien naar BFR-werk."
+          },
+          "frequentie": "3 keer per dag",
+          "intensiteit": "Enkel het gewicht van je been",
+          "volume": "2 à 4 reeksen van 8 à 15 keer",
+          "progressie": "Je kine hangt een gewichtje aan je onderbeen."
+        },
+        {
+          "oefening": "laq",
+          "vak": {
+            "naam": "LAQ (90–45° knieflexie)",
+            "frequentie": "3× per dag",
+            "intensiteit": "Gewicht van het been",
+            "volume": "2–4 reeksen van 10–20 herhalingen",
+            "progressie": "Last distaal op het scheenbeen opvoeren.",
+            "bereik": "90–45°, tempo 3-1-3. Zelfde oefening als in de praktijk, zonder BFR."
+          },
+          "frequentie": "3 keer per dag",
+          "intensiteit": "Enkel het gewicht van je been",
+          "volume": "2 à 4 reeksen van 10 à 20 keer",
+          "progressie": "Je kine hangt een gewichtje aan je onderbeen.",
+          "bereik": "Strek je knie enkel tussen 90 en 45 graden buiging. Rustig: 3 tellen omhoog, 1 tel vasthouden, 3 tellen omlaag."
+        },
         {
           "oefening": "bfr-tke",
           "vak": {
             "naam": "BFR: sitting TKE quad set",
-            "frequentie": "1–2× per dag",
+            "frequentie": "2–3× per week (in de praktijk)",
             "intensiteit": "Oplopende elastiekweerstand",
             "volume": "2–4 reeksen tot vrijwillige uitputting",
             "progressie": "Elastiekniveau opvoeren."
           },
-          "frequentie": "1 à 2 keer per dag",
+          "frequentie": "2 à 3 keer per week",
           "intensiteit": "Elastiek, stap voor stap sterker",
           "volume": "2 à 4 reeksen, tot je geen herhaling meer kan",
           "progressie": "Een sterker elastiek."
@@ -566,13 +702,13 @@
           "oefening": "bfr-laq",
           "vak": {
             "naam": "BFR: LAQ",
-            "frequentie": "1–2× per dag",
+            "frequentie": "2–3× per week (in de praktijk)",
             "intensiteit": "Gewicht van het been",
             "volume": "2–4 reeksen tot vrijwillige uitputting",
             "progressie": "Last distaal opvoeren; doorgroeien naar de leg extension machine.",
-            "bereik": "Eigen ROM-afspraak poort 2: 90–45° met tempo 3-1-3; pas uitbreiden naar 45–0° als het middenbereik pijnvrij en zonder effusierespons verdragen wordt."
+            "bereik": "Eigen ROM-afspraak: 90–45° met tempo 3-1-3; ten vroegste vanaf week 8, na twee sessies met een rustige knie, tegelijk dieper en verder strekken tot 100–0°."
           },
-          "frequentie": "1 à 2 keer per dag",
+          "frequentie": "2 à 3 keer per week",
           "intensiteit": "Enkel het gewicht van je been",
           "volume": "2 à 4 reeksen, tot je geen herhaling meer kan",
           "progressie": "Een gewichtje aan je onderbeen. Later ga je naar de beenstrekmachine.",
@@ -582,12 +718,12 @@
           "oefening": "bfr-prone-curl",
           "vak": {
             "naam": "BFR: prone quad set naar hamstring curl",
-            "frequentie": "1–2× per dag",
+            "frequentie": "2–3× per week (in de praktijk)",
             "intensiteit": "Gewicht van het been",
             "volume": "2–4 reeksen tot vrijwillige uitputting",
             "progressie": "Knieflexiehoek opvoeren."
           },
-          "frequentie": "1 à 2 keer per dag",
+          "frequentie": "2 à 3 keer per week",
           "intensiteit": "Enkel het gewicht van je been",
           "volume": "2 à 4 reeksen, tot je geen herhaling meer kan",
           "progressie": "Je buigt je knie verder."
@@ -596,12 +732,12 @@
           "oefening": "bfr-slr",
           "vak": {
             "naam": "BFR: quad set naar straight leg raise",
-            "frequentie": "1–2× per dag",
+            "frequentie": "2–3× per week (in de praktijk)",
             "intensiteit": "Gewicht van het been",
             "volume": "2–4 reeksen tot vrijwillige uitputting",
             "progressie": "Last distaal opvoeren."
           },
-          "frequentie": "1 à 2 keer per dag",
+          "frequentie": "2 à 3 keer per week",
           "intensiteit": "Enkel het gewicht van je been",
           "volume": "2 à 4 reeksen, tot je geen herhaling meer kan",
           "progressie": "Een gewichtje aan je onderbeen."
@@ -670,21 +806,68 @@
     {
       "van": 6,
       "tot": 8,
-      "poort": "Poort 3",
+      "poort": "Fase 2",
       "id": "week-6-8",
       "titel": "Week 6–8",
+      "voorwaarden": [
+        "De oefeningen van de vorige stap gaan met hoogstens 3/10 pijn, en de knie is de volgende dag niet dikker of pijnlijker."
+      ],
       "oefeningen": [
+        {
+          "oefening": "quad-set",
+          "vak": {
+            "naam": "Quad set (lang zittend)",
+            "frequentie": "3× per dag",
+            "intensiteit": "Gewicht van het been (ondersteund)",
+            "volume": "2–4 reeksen van 10–20 herhalingen",
+            "progressie": "Knie verder naar extensie; contractieduur verlengen; doorgroeien naar de straight leg raise; elektrostimulatie erover."
+          },
+          "frequentie": "3 keer per dag",
+          "intensiteit": "Enkel het gewicht van je been, ondersteund",
+          "volume": "2 à 4 reeksen van 10 à 20 keer",
+          "progressie": "Strek je knie nog wat verder en hou het aanspannen langer vol. Later ga je over naar het gestrekte been heffen."
+        },
+        {
+          "oefening": "slr",
+          "vak": {
+            "naam": "Quad set naar straight leg raise",
+            "frequentie": "3× per dag",
+            "intensiteit": "Gewicht van het been",
+            "volume": "2–4 reeksen van 8–15 herhalingen",
+            "progressie": "Last distaal op het scheenbeen opvoeren; elektrostimulatie erover; doorgroeien naar BFR-werk."
+          },
+          "frequentie": "3 keer per dag",
+          "intensiteit": "Enkel het gewicht van je been",
+          "volume": "2 à 4 reeksen van 8 à 15 keer",
+          "progressie": "Je kine hangt een gewichtje aan je onderbeen."
+        },
+        {
+          "oefening": "laq",
+          "vak": {
+            "naam": "LAQ (90–45° knieflexie)",
+            "frequentie": "3× per dag",
+            "intensiteit": "Gewicht van het been",
+            "volume": "2–4 reeksen van 10–20 herhalingen",
+            "progressie": "Last distaal op het scheenbeen opvoeren.",
+            "bereik": "90–45°, tempo 3-1-3. Zelfde oefening als in de praktijk, zonder BFR."
+          },
+          "frequentie": "3 keer per dag",
+          "intensiteit": "Enkel het gewicht van je been",
+          "volume": "2 à 4 reeksen van 10 à 20 keer",
+          "progressie": "Je kine hangt een gewichtje aan je onderbeen.",
+          "bereik": "Strek je knie enkel tussen 90 en 45 graden buiging. Rustig: 3 tellen omhoog, 1 tel vasthouden, 3 tellen omlaag."
+        },
         {
           "oefening": "bfr-laq",
           "vak": {
             "naam": "BFR: LAQ",
-            "frequentie": "1–2× per dag",
+            "frequentie": "2–3× per week (in de praktijk)",
             "intensiteit": "Gewicht van het been",
             "volume": "2–4 reeksen tot vrijwillige uitputting",
             "progressie": "Last distaal opvoeren.",
-            "bereik": "Eigen ROM-afspraak poort 2: 90–45° met tempo 3-1-3; pas uitbreiden naar 45–0° als het middenbereik pijnvrij en zonder effusierespons verdragen wordt."
+            "bereik": "Eigen ROM-afspraak: 90–45° met tempo 3-1-3; ten vroegste vanaf week 8, na twee sessies met een rustige knie, tegelijk dieper en verder strekken tot 100–0°."
           },
-          "frequentie": "1 à 2 keer per dag",
+          "frequentie": "2 à 3 keer per week",
           "intensiteit": "Enkel het gewicht van je been",
           "volume": "2 à 4 reeksen, tot je geen herhaling meer kan",
           "progressie": "Een gewichtje aan je onderbeen.",
@@ -694,12 +877,12 @@
           "oefening": "bfr-prone-curl",
           "vak": {
             "naam": "BFR: prone quad set naar hamstring curl",
-            "frequentie": "1–2× per dag",
+            "frequentie": "2–3× per week (in de praktijk)",
             "intensiteit": "Gewicht van het been",
             "volume": "2–4 reeksen tot vrijwillige uitputting",
             "progressie": "Knieflexiehoek opvoeren."
           },
-          "frequentie": "1 à 2 keer per dag",
+          "frequentie": "2 à 3 keer per week",
           "intensiteit": "Enkel het gewicht van je been",
           "volume": "2 à 4 reeksen, tot je geen herhaling meer kan",
           "progressie": "Je buigt je knie verder."
@@ -712,7 +895,7 @@
             "intensiteit": "20–30+ RM, 40–60 % 1-RM (con)",
             "volume": "2–4 reeksen tot vrijwillige uitputting",
             "progressie": "Machinegewicht opvoeren.",
-            "bereik": "Eigen ROM-afspraak poort 2: 90–45° met tempo 3-1-3; pas uitbreiden naar 45–0° als het middenbereik pijnvrij en zonder effusierespons verdragen wordt."
+            "bereik": "Eigen ROM-afspraak: 90–45° met tempo 3-1-3; ten vroegste vanaf week 8, na twee sessies met een rustige knie, tegelijk dieper en verder strekken tot 100–0°."
           },
           "frequentie": "2 à 4 keer per week",
           "intensiteit": "Licht gewicht: je haalt het 20 à 30 keer of meer",
@@ -770,9 +953,14 @@
     {
       "van": 8,
       "tot": 12,
-      "poort": "Poort 3",
+      "poort": "Fase 2",
       "id": "week-8-12",
       "titel": "Week 8–12",
+      "voorwaarden": [
+        "De oefeningen van de vorige stap gaan met hoogstens 3/10 pijn, en de knie is de volgende dag niet dikker of pijnlijker.",
+        "Zwelling en prikkelbaarheid zijn weg voor je maximaal belast (Solie, 2024).",
+        "Groter bereik in open keten (tot 100–0°): pas na twee sessies na elkaar met een rustige knie."
+      ],
       "oefeningen": [
         {
           "oefening": "bfr-legext",
@@ -781,12 +969,14 @@
             "frequentie": "2–3× per week",
             "intensiteit": "20–30+ RM, 40–60 % 1-RM (con)",
             "volume": "2–4 reeksen tot vrijwillige uitputting",
-            "progressie": "Machinegewicht opvoeren."
+            "progressie": "Machinegewicht opvoeren.",
+            "bereik": "Starten op 90–45°. Na twee sessies met een rustige knie tegelijk dieper en verder strekken, tot 100–0°."
           },
           "frequentie": "2 à 3 keer per week",
           "intensiteit": "Licht gewicht: je haalt het 20 à 30 keer of meer",
           "volume": "2 à 4 reeksen, tot je geen herhaling meer kan",
-          "progressie": "Je kine zet meer gewicht op de machine."
+          "progressie": "Je kine zet meer gewicht op de machine.",
+          "bereik": "Je kine bepaalt hoe ver je je knie buigt en strekt."
         },
         {
           "oefening": "okc-duwen",
@@ -839,23 +1029,29 @@
     {
       "van": 12,
       "tot": 14,
-      "poort": "Poort 4 en 5",
+      "poort": "Fase 3 en 4",
       "id": "week-12-14",
       "titel": "Week 12–14",
+      "voorwaarden": [
+        "De oefeningen van de vorige stap gaan met hoogstens 3/10 pijn, en de knie is de volgende dag niet dikker of pijnlijker.",
+        "Maximale isometrie lukt nog maar 20–45 seconden, dan pas starten met EQI (Solie, 2024)."
+      ],
       "oefeningen": [
         {
           "oefening": "bfr-legext",
           "vak": {
             "naam": "BFR: leg extension machine",
             "frequentie": "2–3× per week",
-            "intensiteit": "15–20 RM, 60–70 % 1-RM (con)",
+            "intensiteit": "20–30+ RM, 40–60 % 1-RM (con)",
             "volume": "2–4 reeksen tot vrijwillige uitputting",
-            "progressie": "Machinegewicht opvoeren."
+            "progressie": "Machinegewicht opvoeren.",
+            "bereik": "Starten op 90–45°. Na twee sessies met een rustige knie tegelijk dieper en verder strekken, tot 100–0°."
           },
           "frequentie": "2 à 3 keer per week",
-          "intensiteit": "Matig gewicht: je haalt het 15 à 20 keer",
+          "intensiteit": "Licht gewicht: je haalt het 20 à 30 keer of meer",
           "volume": "2 à 4 reeksen, tot je geen herhaling meer kan",
-          "progressie": "Je kine zet meer gewicht op de machine."
+          "progressie": "Je kine zet meer gewicht op de machine.",
+          "bereik": "Je kine bepaalt hoe ver je je knie buigt en strekt."
         },
         {
           "oefening": "okc-duwen",
@@ -924,23 +1120,28 @@
     {
       "van": 14,
       "tot": 16,
-      "poort": "Poort 4 en 5",
+      "poort": "Fase 3 en 4",
       "id": "week-14-16",
       "titel": "Week 14–16",
+      "voorwaarden": [
+        "De oefeningen van de vorige stap gaan met hoogstens 3/10 pijn, en de knie is de volgende dag niet dikker of pijnlijker."
+      ],
       "oefeningen": [
         {
           "oefening": "bfr-legext",
           "vak": {
             "naam": "BFR: leg extension machine",
             "frequentie": "2–3× per week",
-            "intensiteit": "8–15 RM, 70–80 % 1-RM (con)",
+            "intensiteit": "20–30+ RM, 40–60 % 1-RM (con)",
             "volume": "2–4 reeksen tot vrijwillige uitputting",
-            "progressie": "Machinegewicht opvoeren."
+            "progressie": "Machinegewicht opvoeren.",
+            "bereik": "Starten op 90–45°. Na twee sessies met een rustige knie tegelijk dieper en verder strekken, tot 100–0°."
           },
           "frequentie": "2 à 3 keer per week",
-          "intensiteit": "Zwaarder gewicht: je haalt het 8 à 15 keer",
+          "intensiteit": "Licht gewicht: je haalt het 20 à 30 keer of meer",
           "volume": "2 à 4 reeksen, tot je geen herhaling meer kan",
-          "progressie": "Je kine zet meer gewicht op de machine."
+          "progressie": "Je kine zet meer gewicht op de machine.",
+          "bereik": "Je kine bepaalt hoe ver je je knie buigt en strekt."
         },
         {
           "oefening": "okc-duwen",
@@ -1009,9 +1210,12 @@
     {
       "van": 16,
       "tot": 24,
-      "poort": "Poort 6 naar 7",
+      "poort": "Fase 5 en 6",
       "id": "week-16-24",
       "titel": "Week 16–24",
+      "voorwaarden": [
+        "De oefeningen van de vorige stap gaan met hoogstens 3/10 pijn, en de knie is de volgende dag niet dikker of pijnlijker."
+      ],
       "oefeningen": [
         {
           "oefening": "okc-duwen",
@@ -1074,15 +1278,49 @@
           "volume": "2 à 4 reeksen, tot je geen herhaling meer kan",
           "progressie": "Dieper zakken en je knieën verder naar voren.",
           "hoek": "Knie gebogen tussen 60 en 90 graden"
+        },
+        {
+          "oefening": "split-squat",
+          "vak": {
+            "naam": "Split squat met externe last (alternatief leg press)",
+            "frequentie": "2–3× per week",
+            "intensiteit": "4–6 RM (eigen voorstel, zoals leg press HSRT)",
+            "volume": "2–4 reeksen tot vrijwillige uitputting",
+            "progressie": "Externe last, daarna diepte opvoeren."
+          },
+          "frequentie": "2 à 3 keer per week",
+          "intensiteit": "Zwaar gewicht: je haalt het maar 4 à 6 keer",
+          "volume": "2 à 4 reeksen, tot je geen herhaling meer kan",
+          "progressie": "Meer gewicht, en later dieper zakken.",
+          "opmerking": "Je kine kiest: de leg press, de split squat of de step-up. Je doet ze niet allemaal."
+        },
+        {
+          "oefening": "step-up",
+          "vak": {
+            "naam": "Step-up met externe last (alternatief leg press)",
+            "frequentie": "2–3× per week",
+            "intensiteit": "4–6 RM (eigen voorstel, zoals leg press HSRT)",
+            "volume": "2–4 reeksen tot vrijwillige uitputting",
+            "progressie": "Externe last, daarna tredehoogte opvoeren."
+          },
+          "frequentie": "2 à 3 keer per week",
+          "intensiteit": "Zwaar gewicht: je haalt het maar 4 à 6 keer",
+          "volume": "2 à 4 reeksen, tot je geen herhaling meer kan",
+          "progressie": "Meer gewicht, en later een hogere trede.",
+          "opmerking": "Je kine kiest: de leg press, de split squat of de step-up. Je doet ze niet allemaal."
         }
       ]
     },
     {
       "van": 24,
       "tot": null,
-      "poort": "Poort 7 naar 8",
+      "poort": "Fase 6 en 7",
       "id": "week-24-plus",
       "titel": "Week 24 en verder",
+      "voorwaarden": [
+        "De oefeningen van de vorige stap gaan met hoogstens 3/10 pijn, en de knie is de volgende dag niet dikker of pijnlijker.",
+        "Belasting boven 85 % 1-RM wordt goed verdragen, dan pas excentrisch boven 100 % (Solie, 2024)."
+      ],
       "oefeningen": [
         {
           "oefening": "okc-duwen",
@@ -1204,6 +1442,36 @@
           "volume": "2 à 4 reeksen van 4 à 5 keer",
           "progressie": "Dieper zakken en je knieën verder naar voren.",
           "hoek": "Knie gebogen tussen 0 en 70 graden"
+        },
+        {
+          "oefening": "split-squat",
+          "vak": {
+            "naam": "Split squat met externe last (alternatief leg press)",
+            "frequentie": "2–3× per week",
+            "intensiteit": "4–6 RM (eigen voorstel, zoals leg press HSRT)",
+            "volume": "2–4 reeksen tot vrijwillige uitputting",
+            "progressie": "Externe last, daarna diepte opvoeren."
+          },
+          "frequentie": "2 à 3 keer per week",
+          "intensiteit": "Zwaar gewicht: je haalt het maar 4 à 6 keer",
+          "volume": "2 à 4 reeksen, tot je geen herhaling meer kan",
+          "progressie": "Meer gewicht, en later dieper zakken.",
+          "opmerking": "Je kine kiest: de leg press, de split squat of de step-up. Je doet ze niet allemaal."
+        },
+        {
+          "oefening": "step-up",
+          "vak": {
+            "naam": "Step-up met externe last (alternatief leg press)",
+            "frequentie": "2–3× per week",
+            "intensiteit": "4–6 RM (eigen voorstel, zoals leg press HSRT)",
+            "volume": "2–4 reeksen tot vrijwillige uitputting",
+            "progressie": "Externe last, daarna tredehoogte opvoeren."
+          },
+          "frequentie": "2 à 3 keer per week",
+          "intensiteit": "Zwaar gewicht: je haalt het maar 4 à 6 keer",
+          "volume": "2 à 4 reeksen, tot je geen herhaling meer kan",
+          "progressie": "Meer gewicht, en later een hogere trede.",
+          "opmerking": "Je kine kiest: de leg press, de split squat of de step-up. Je doet ze niet allemaal."
         }
       ]
     }

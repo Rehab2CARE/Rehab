@@ -255,9 +255,9 @@ export async function bekijkAlsPatient(pid) {
   if (s.zonder_025) throw new BronFout('Could not find the function public.bekijk_als_patient');
   als = pid;
   let lopend;
-  try { lopend = [mijnOpvolging(), mijnTestresultaten(), mijnTherapeut(), mijnProgrammas(), mijnSessies(), mijnGames()]; } finally { als = null; }
-  const [opvolging, resultaten, therapeut, programmas, sessies, games] = await Promise.all(lopend);
-  return { opvolging, resultaten, therapeut, programmas, sessies, games };
+  try { lopend = [mijnOpvolging(), mijnTestresultaten(), mijnTherapeut(), mijnProgrammas(), mijnSessies(), mijnGames(), mijnReeksen().catch(() => null)]; } finally { als = null; }
+  const [opvolging, resultaten, therapeut, programmas, sessies, games, reeksen] = await Promise.all(lopend);
+  return { opvolging, resultaten, therapeut, programmas, sessies, games, reeksen };
 }
 // Patiënt: enkel eigen actieve programma's (zoals de RLS)
 export async function mijnProgrammas() {
@@ -484,5 +484,18 @@ export async function zetGezien(ids, stand) {
   const s = server(); team(s);
   s.sessies.filter(x => ids.includes(x.id) && (!stand || !x.gewijzigd || x.gewijzigd <= stand)).forEach(x => { x.gezien_op = new Date().toISOString(); });
   schrijfServer(s);
+}
+// Reeksen (SQL 026); s.zonder_026 = de tabel bestaat nog niet
+const metReeksen = () => { const s = server(); if (s.zonder_026) throw new BronFout("Could not find the table 'public.oefenreeksen' in the schema cache"); s.reeksen = s.reeksen || []; return s; };
+export async function reeksenVan(pid) { const s = metReeksen(); team(s); return s.reeksen.filter(r => r.patient_id === pid); }
+export async function mijnReeksen() {
+  const s = metReeksen(); const u = wie(); if (!u) throw new BronFout('Je hebt hiervoor geen toestemming.');
+  return s.reeksen.filter(r => r.patient_id === u.user.id);
+}
+export async function bewaarReeksen(v) {
+  const s = metReeksen(); const u = sessie();
+  if (!u || (mijnRol(s) === 'patient' && v.patient_id !== u.user.id)) throw new BronFout('Je hebt hiervoor geen toestemming.');
+  s.reeksen = s.reeksen.filter(r => !['patient_id', 'schema_id', 'oefening', 'plaats', 'datum'].every(k => r[k] === v[k]));
+  s.reeksen.push(v); schrijfServer(s);
 }
 export async function wisSessie(sid) { const s = server(); team(s); s.sessies = (s.sessies || []).filter(x => x.id !== sid); schrijfServer(s); }

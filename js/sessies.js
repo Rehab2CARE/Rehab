@@ -82,8 +82,9 @@ export function koppelKalender(box, sessies, opties, opDag) {
 // ===================================================================================
 
 // Geeft de ingave terug (nog niet bewaard: dat doet patienten.js via de wachtrij), of null bij annuleren.
-// programmas = actieve programma's van de patiënt.
-export async function dagAanduiden(patientId, datum, bestaand, programmas, deel = 'knie') {
+// programmas = actieve programma's van de patiënt. volledig = na het oefenen zijn ook zwelling en stijfheid verplicht
+// (met een oefenschema: zonder dat antwoord geeft de therapeut de volgende stap niet vrij).
+export async function dagAanduiden(patientId, datum, bestaand, programmas, deel = 'knie', volledig = false) {
   // Niets vooraf ingevuld: de patiënt kiest bewust. Na het oefenen is een pijnscore verplicht (nodig voor het verkeerslicht).
   const velden = [
     { naam: 'gedaan', label: 'Heb je geoefend?', soort: 'knoppen', verplicht: true, waarde: bestaand?.gedaan,
@@ -92,11 +93,12 @@ export async function dagAanduiden(patientId, datum, bestaand, programmas, deel 
   if (programmas.length > 1) velden.push({ naam: 'programma', label: 'Welk programma?', soort: 'keuze',
     waarde: bestaand?.programma_id || programmas[0].id, opties: programmas.map(g => ({ waarde: g.id, label: g.titel })) });
   const knoppen = lijst => Object.entries(lijst).map(([waarde, label]) => ({ waarde, label }));
+  const optie = volledig ? '' : ' (optioneel)';
   velden.push(
     { naam: 'pijn', label: PIJNVRAAG, soort: 'knoppen', smal: true, verplicht: true, waarde: bestaand?.pijn,
       opties: Array.from({ length: 11 }, (_, i) => ({ waarde: String(i), label: String(i) })), hulp: '0 = geen pijn, 10 = de ergste pijn die je je kan voorstellen' },
-    { naam: 'zwelling', label: 'Zwelling (optioneel)', soort: 'knoppen', waarde: bestaand?.zwelling, opties: knoppen(ZWELLING) },
-    { naam: 'stijfheid', label: `Hoe soepel is je ${deel}? (optioneel)`, soort: 'knoppen', waarde: bestaand?.stijfheid, opties: knoppen(STIJFHEID) },
+    { naam: 'zwelling', label: `Zwelling${optie}`, soort: 'knoppen', verplicht: volledig, waarde: bestaand?.zwelling, opties: knoppen(ZWELLING) },
+    { naam: 'stijfheid', label: `Hoe soepel is je ${deel}?${optie}`, soort: 'knoppen', verplicht: volledig, waarde: bestaand?.stijfheid, opties: knoppen(STIJFHEID) },
     { naam: 'goed', label: 'Wat ging goed? (optioneel)', soort: 'tekstvak', rijen: 2, waarde: bestaand?.goed || '' },
     { naam: 'moeilijk', label: 'Wat was moeilijk of kan beter? (optioneel)', soort: 'tekstvak', rijen: 2, waarde: bestaand?.moeilijk || '' }
   );
@@ -105,6 +107,7 @@ export async function dagAanduiden(patientId, datum, bestaand, programmas, deel 
     const niet = form.elements.gedaan.value === 'niet';
     form.querySelector('[data-veld="pijn"] legend').textContent = niet ? 'Hoeveel pijn had je die dag? (optioneel)' : PIJNVRAAG;
     form.elements.pijn.forEach(el => { el.required = !niet; });
+    if (volledig) for (const n of ['zwelling', 'stijfheid']) form.elements[n].forEach(el => { el.required = !niet; });
   };
   const r = await ctx.dialoog({ titel: datumLang(datum).replace(/^./, c => c.toUpperCase()), okTekst: 'Bewaren', velden, bijWijziging });
   if (!r) return null;
