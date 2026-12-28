@@ -61,6 +61,7 @@ andere weg geen fiches te zien. De bestanden staan in een privé-opslag (bucket 
    Zet **Verify JWT** uit. De functie kijkt zelf na of wie haar oproept aangemeld is als therapeut of beheerder.
    De geheime sleutel staat automatisch in Supabase; die hoef je nergens in te vullen.
 3. **SQL Editor**: plak `supabase/migraties/024_games_per_patient.sql` en klik **Run** (games per patiënt aan of uit).
+4. **SQL Editor**: plak `supabase/migraties/025_bekijk_als_patient.sql` en klik **Run** (patiëntenmodus).
 
 ### Werken met patiënten
 - Zet **Beheer** aan. Op het startscherm verschijnt de tegel **Patiënten** (patiëntgegevens zijn enkel in Beheer te zien,
@@ -73,6 +74,13 @@ andere weg geen fiches te zien. De bestanden staan in een privé-opslag (bucket 
   ze komen in het programma en je bent terug bij de patiënt. Een fiche die er al in staat, wordt niet dubbel toegevoegd.
   Vul per oefening sets, herhalingen, hoe vaak en een notitie in (wordt meteen bewaard).
 - **Stopzetten** verbergt het programma voor de patiënt. **Patiënt verwijderen** wist het account en alle programma's.
+
+### Patiëntenmodus: zien wat de patiënt ziet
+- Tik op het startscherm (in Beheer) op **Patiëntenmodus** en kies een patiënt, of open een patiënt en tik op **Bekijk als patiënt**.
+- Je krijgt hetzelfde scherm als die patiënt: Vandaag, oefeningen, kalender, vooruitgang, testresultaten en games. Onderaan staat een balk
+  met de naam van de patiënt; met **Stoppen** ben je terug.
+- Je kan alles openen, ook de vragen bij **Vandaag aanduiden**, maar er wordt niets bewaard.
+- Dit werkt enkel met internet. Heb je een pincode, dan stopt de patiëntenmodus vanzelf samen met Beheer.
 
 ### De patiënt
 - Scant de QR-code met zijn gsm (of typt de code en het wachtwoord in) en ziet het startscherm **Vandaag**:

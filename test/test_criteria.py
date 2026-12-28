@@ -154,6 +154,57 @@ def main():
         ctx.close()
         stap('games: standaard uit, per patiënt aan te zetten')
 
+        # Patiëntenmodus: de therapeut ziet het scherm van de patiënt, zonder iets te bewaren
+        s = data()
+        s['programmas'] = [{'id': 'g1', 'patient_id': 'u-pat', 'titel': 'Thuis', 'opmerking': '', 'actief': True, 'aangemaakt': '2026-12-01'},
+                           {'id': 'g2', 'patient_id': 'u-pat', 'titel': 'GESTOPT', 'opmerking': '', 'actief': False, 'aangemaakt': '2026-12-01'}]
+        s['fiches'] = [{'id': f, 'categorie_id': s['knopen'][3]['id'], 'titel': n, 'soort': 'tekst', 'tekst': 'Zak rustig.', 'omschrijving': '', 'bestand_pad': None, 'volgorde': 0, 'bijgewerkt': '2026-11-14T08:00:00Z'}
+                       for f, n in (('f1', 'Squat'), ('f2', 'Niet in het programma'))]
+        s['items'] = [{'id': 'i1', 'programma_id': 'g1', 'fiche_id': 'f1', 'sets': '3', 'herhalingen': '10', 'frequentie': '', 'notitie': '', 'volgorde': 0}]
+        kern = lambda p: p.evaluate("document.querySelector('#inhoud').innerText").replace('Afmelden', '').strip()
+        teksten = {}
+        for wie in ('PT-TEST22', 'camille@test.be'):
+            ctx, p = open_app(browser, s, 1024, 1366, wie)
+            if wie != 'PT-TEST22':
+                expect(p.locator('.tegel-patienten')).to_be_visible()
+                p.wait_for_timeout(1500)  # de eigen fiches van de therapeut zijn binnen
+                lokaal = "async () => { const { db } = await import('/js/db.js'); return [(await db.ficheIds()).sort(), await db.get('mijnOpvolging') ?? null, await db.get('mijnWachtrij') ?? null, await db.get('mijnEigenaar') ?? null]; }"
+                voor, kopie = p.evaluate("localStorage.getItem('mock-server')"), p.evaluate(lokaal)
+                assert kopie[0] == ['f1', 'f2'] and kopie[1:] == [None, None, None], kopie
+                p.click('.tegel-link[href="#/patienten/bekijk"]'); p.click('[data-bekijk="0"]')
+                expect(p.locator('#voorbeeld-balk')).to_contain_text('Test')
+                expect(p.locator('#beheer')).to_be_hidden(); expect(p.locator('#afmelden')).to_have_count(0)
+            expect(p.locator('.snelrij[href="#/games"]')).to_be_visible()
+            p.wait_for_timeout(1000)
+            teksten[wie] = [kern(p)]
+            for pagina in ('oefenen', 'kalender', 'vooruitgang'):
+                p.goto(BASIS + '#/' + pagina); p.wait_for_timeout(300)
+                teksten[wie].append(kern(p))
+            p.goto(BASIS + '#/oefening/i1'); expect(p.locator('.viewer h1')).to_be_visible()
+            if wie != 'PT-TEST22':
+                p.goto(BASIS + '#/'); p.click('#vandaag-aanduiden')
+                p.locator('#dialoog label', has_text='Ja, alles gedaan').click()
+                p.locator('[data-veld=pijn] label').nth(2).click()
+                p.click('#dialoog-ok')
+                expect(p.locator('#melding')).to_contain_text('niet bewaard')
+                p.reload(); expect(p.locator('#voorbeeld-balk')).to_be_visible()  # blijft aan na herladen
+                p.click('#voorbeeld-stop')
+                expect(p.locator('.tegel-patienten')).to_be_visible(); expect(p.locator('#voorbeeld-balk')).to_have_count(0)
+                p.wait_for_timeout(800)
+                assert p.evaluate("localStorage.getItem('mock-server')") == voor and p.evaluate(lokaal) == kopie
+                # Vanaf de patiënt, en terug naar diezelfde patiënt
+                p.goto(BASIS + '#/patienten/u-pat'); p.wait_for_timeout(800)
+                p.click('#bekijk-als'); expect(p.locator('.faseband')).to_be_visible()
+                p.click('#voorbeeld-stop'); expect(p.locator('#bekijk-als')).to_be_visible()
+                p.evaluate("() => { const s = JSON.parse(localStorage.getItem('mock-server')); s.zonder_025 = true; localStorage.setItem('mock-server', JSON.stringify(s)); }")
+                p.wait_for_timeout(800); p.click('#bekijk-als')
+                expect(p.locator('#melding')).to_contain_text('025_bekijk_als_patient.sql')
+                expect(p.locator('#voorbeeld-balk')).to_have_count(0)
+            ctx.close()
+        assert teksten['PT-TEST22'] == teksten['camille@test.be'], teksten
+        assert 'GESTOPT' not in str(teksten)
+        stap('therapeut: patiëntenmodus toont hetzelfde als de patiënt en bewaart niets')
+
         # Alle doelen in één keer afvinken, met bevestiging bij "niet voldaan" en ongedaan maken
         s = data()
         s['criterium_status'] += [{'traject_id': 't1', 'criterium_id': 'c1', 'status': 'niet_voldaan', 'datum': '2026-01-05', 'notitie': 'LSI 68'},

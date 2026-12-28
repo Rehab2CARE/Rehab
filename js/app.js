@@ -2,7 +2,7 @@ import { db, maakDb } from './db.js';
 import { startDelen, kiesKnop, koppelKiesKnoppen } from './delen.js';
 import * as bron from './bron.js';
 import { synchroniseer } from './sync.js';
-import { initPatienten, toonTherapeut, startPatient, patientenTegel, werkKiesbalkBij } from './patienten.js';
+import { initPatienten, toonTherapeut, startPatient, startVoorbeeld, stopVoorbeeld, voorbeeldPatient, patientenTegel, werkKiesbalkBij } from './patienten.js';
 import { initProtocollen, toonProtocollen } from './protocollen.js';
 import { initTesten } from './testen.js';
 import { initSessies } from './sessies.js';
@@ -395,6 +395,7 @@ function herstartSlotTimer() {
 function sluitBeheer() {
   if (!beheer || !pinActief) return;
   if ($('#dialoog').open) $('#dialoog').close('annuleer');
+  if (voorbeeldPatient()) { stopVoorbeeld('#/'); return; } // patiëntgegevens: ook de patiëntenmodus gaat dicht
   zetBeheer(false);
 }
 
@@ -489,6 +490,7 @@ async function start() {
     const { sessie, linkType, linkFout } = await bron.start();
     if (linkFout) linkMelding = 'De link uit je mail werkt niet (meer). Vraag een nieuwe aan.';
     profiel = await laadProfiel(sessie);
+    if (!isTeam()) stopVoorbeeld(null);
     if (!profiel) {
       structuur = nieuweNaam(await db.getStructuur()) || LEGE_STRUCTUUR();
       toonAanmelden(linkMelding, qr);
@@ -516,6 +518,14 @@ async function start() {
 
   await laadGames();
   pinActief = !!(await db.getPin());
+  if (gedeeld() && voorbeeldPatient()) {
+    beheer = true; // voor het automatische slot (enkel met pincode)
+    ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, herstartSlotTimer, { passive: true }));
+    document.addEventListener('visibilitychange', () => { if (document.hidden) sluitBeheer(); });
+    herstartSlotTimer();
+    await startVoorbeeld();
+    return;
+  }
   await laadFavorieten();
   // Een teamlid start standaard in Beheer.
   // Met een pincode enkel net na het aanmelden met wachtwoord; bij een volgende start eerst de pincode.
