@@ -689,7 +689,13 @@ button.kal-dag:active { background: var(--hoofdkleur-licht); }
 .schema-voorwaarden { margin: 6px 0 14px; padding-left: 1.3em; line-height: 1.5; }
 .schema-voorwaarden .ok { color: var(--hoofdkleur); font-weight: 600; list-style: '✓ '; }
 .schema-voorwaarden .nog { color: #a86b00; font-weight: 600; list-style: '○ '; }
-.schema-vak h3 { margin: 0 0 4px; }
+.schema-vak { padding-top: 6px; padding-bottom: 6px; }
+.schema-vak h3 { margin: 0; }
+.schema-vak > details > summary { cursor: pointer; min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 12px; list-style: none; }
+.schema-vak > details > summary::-webkit-details-marker { display: none; }
+.schema-vak > details > summary::after { content: '+'; font-size: 1.5rem; line-height: 1; color: var(--tekst-zacht); }
+.schema-vak > details[open] > summary::after { content: '–'; }
+.schema-vak > details[open] { padding-bottom: 12px; }
 .schema-vaktekst { margin-top: 12px; }
 .schema-vaktekst summary, .schema-bron summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; color: var(--hoofdkleur); }
 .schema-vaktekst dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 6px 0 0; }

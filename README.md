@@ -274,6 +274,7 @@ tegel open stond, zodat je na bv. een testmoment op dezelfde plek terugkomt.
   waarschuwt de app; jij beslist. **Eén stap terug** kan altijd.
 - **Andere stap kiezen** gebruik je als een patiënt later instapt of na een bijkomende ingreep. Daar kan je ook het schema verbergen.
   Koos je nog niets, dan ziet de patiënt stap 1, ook als de operatie al langer geleden is.
+- In **Schema bekijken** zie je per stap enkel de namen van de oefeningen. Tik op een naam om de uitleg, de dosering en de knoppen te openen.
 - De voorwaarden pas je aan via **Schema bekijken → Weken en voorwaarden wijzigen**. De startvoorwaarden zijn een voorstel, na te kijken.
 - **Video per oefening:** open het schema en tik op **Video's**. Plak per oefening de link van YouTube (ook een short of een verborgen video;
   een privévideo werkt niet). De patiënt ziet bij de oefening **Bekijk de video**. De video laadt pas als hij daarop tikt en heeft internet nodig.

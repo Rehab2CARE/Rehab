@@ -319,9 +319,14 @@ def main():
         expect(p.locator('#schema-videos')).to_have_text("Video's (1 van 27)")
         expect(p.locator('#melding')).to_contain_text('niet bewaard: Knie strekken tegen een elastiek')
         # Een oefening wijzigen houdt de video
+        # De uitleg gaat pas open na een tik op de naam, en blijft open na een wijziging
+        expect(p.locator('.schema-vak summary h3')).to_have_count(3); expect(p.locator('.schema-vak .schema-dosering:visible')).to_have_count(0)
+        p.screenshot(path='/tmp/schema-dicht.png')
+        p.locator('.schema-vak summary h3').first.click(); expect(p.locator('.schema-vak .schema-dosering:visible')).to_have_count(1)
         p.locator('[data-actie=oefening]').first.click(); expect(p.locator('#dialoog [name=video]')).to_have_value('https://youtu.be/abcdefghijk')
         p.fill('#dialoog [name=naam]', 'Quad set'); p.fill('#dialoog [name=video]', 'fout'); p.click('#dialoog-ok')
-        expect(p.locator('.schema-vak h3').first).to_have_text('Quad set')
+        expect(p.locator('.schema-vak h3').first).to_have_text('Quad set'); expect(p.locator('.schema-vak .schema-dosering:visible')).to_have_count(1)
+        p.screenshot(path='/tmp/schema-open.png')
         expect(p.locator('#schema-videos')).to_have_text("Video's (1 van 27)")
         s2 = json.loads(p.evaluate("localStorage.getItem('mock-server')")); ctx.close()
         ctx, p = open_app(browser, s2, 390, 844, 'PT-TEST22')

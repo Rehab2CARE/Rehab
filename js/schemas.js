@@ -135,12 +135,12 @@ export function patientSectie(schema, blok, esc) {
     </section>`;
 }
 
-// Inhoud van één oefening (patiënttaal). Gebruikt door de patiënt én in het overzicht van de therapeut.
+// Inhoud van één oefening (patiënttaal), zonder naam als kop leeg is. Gebruikt door de patiënt én in het overzicht van de therapeut.
 export function oefeningHtml(schema, o, esc, { kop = 'h1' } = {}) {
   const def = schema.oefeningen[o.oefening] || {};
   const praktijk = plaatsVan(schema, o) === 'praktijk';
   return `
-    <${kop}>${esc(def.naam || o.vak.naam)}</${kop}>
+    ${kop ? `<${kop}>${esc(def.naam || o.vak.naam)}</${kop}>` : ''}
     <p><span class="label ${praktijk ? 'label-praktijk' : 'label-aan'}">${praktijk ? 'Samen met je kine in de praktijk' : 'Thuis'}</span></p>
     <div class="dosering-groot schema-dosering">
       ${doseringRegels(o).map((r, n) => n === 0 ? `<b>${esc(r)}</b>` : `<span>${esc(r)}</span>`).join('')}
@@ -418,6 +418,9 @@ function oefeningUit(r, oud = {}) {
   return { ...rest, naam: r.naam, plaats: r.plaats, uitvoering: regels(r.uitvoering), ...(link ? { video: link } : {}) };
 }
 
+// Opengeklapte oefeningen in het overzicht: blijven open als het scherm na een wijziging opnieuw getekend wordt
+const opengeklapt = new Set();
+
 export async function toonSchema(delen) {
   const { esc, inhoud } = ctx;
   $('#terug').hidden = false;
@@ -435,9 +438,11 @@ export async function toonSchema(delen) {
   const { thuis: th, praktijk } = perPlaats(s, blok);
   const knop = (actie, i, tekst, { extra = '', uit = false, label = '' } = {}) =>
     `<button class="knop knop-plat klein ${extra}" data-actie="${actie}" data-i="${i}" ${label ? `aria-label="${label}"` : ''} ${online && !uit ? '' : 'disabled'}>${tekst}</button>`;
-  const kaart = ({ o, i }) => `
-    <li class="paneel schema-vak">
-      ${oefeningHtml(s, o, esc, { kop: 'h3' })}
+  const sleutel = o => [s.id, blok.id, o.oefening, plaatsVan(s, o)].join('/');
+  const kaart = ({ o, i, def }) => `
+    <li class="paneel schema-vak"><details data-klap="${esc(sleutel(o))}" ${opengeklapt.has(sleutel(o)) ? 'open' : ''}>
+      <summary><h3>${esc(def.naam || o.vak?.naam || '')}</h3></summary>
+      ${oefeningHtml(s, o, esc, { kop: '' })}
       <details class="schema-vaktekst"><summary>Vaktekst (werkboek)</summary>
         <dl>
           <dt>Oefening</dt><dd>${esc(o.vak?.naam || '')}</dd>
@@ -455,7 +460,7 @@ export async function toonSchema(delen) {
         ${knop('neer', i, '↓', { uit: i === blok.oefeningen.length - 1, label: 'Naar onder' })}
         ${knop('weg', i, 'Uit dit blok', { extra: 'knop-gevaar' })}
       </div>
-    </li>`;
+    </details></li>`;
   inhoud.innerHTML = `
     <h1>${esc(s.titel_therapeut || s.titel)}${s.status === 'concept' ? ' <span class="label label-concept">concept</span>' : ''}</h1>
     <p class="ondertitel">De patiënt ziet enkel de stap die je voor hem vrijgaf, in patiënttaal. De week is de vroegste datum.</p>
@@ -484,6 +489,9 @@ export async function toonSchema(delen) {
       <ul>${(s.notitie_therapeut || []).map(n => `<li>${esc(n)}</li>`).join('')}</ul>
     </details>`;
 
+  inhoud.querySelectorAll('[data-klap]').forEach(d => d.addEventListener('toggle', () => {
+    if (d.open) opengeklapt.add(d.dataset.klap); else opengeklapt.delete(d.dataset.klap);
+  }));
   const bi = s.blokken.indexOf(blok);
   const metBlok = fn => kopie => fn(kopie.blokken[bi], kopie);
 
