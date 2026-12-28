@@ -12,14 +12,17 @@
 
 import * as bron from './bron.js';
 import { db } from './db.js';
+import { youtubeVideo, videoHtml, initVideo } from './video.js';
 import { huidigLicht, LICHT } from './verkeerslicht.js';
+import { reeksenVak, reeksenVoor, reeksSleutel, reeksTekst, reeksenSamen, magZwaarder } from './reeksen.js';
+import { datumKort } from './sessies.js';
 
 export const SCHEMA_IDS = ['quadriceps'];
 let geladen = null; // [{ ...inhoud, id, _bron: 'databank' | 'bestand', _bijgewerkt }]
 let ctx = null;
 const $ = sel => document.querySelector(sel);
 
-export function initSchemas(hulp) { ctx = hulp; }
+export function initSchemas(hulp) { ctx = hulp; initVideo(hulp.melding); }
 
 // Rijen uit de databank, met een kopie op het toestel voor offline gebruik
 async function rijenUitBron() {
@@ -111,6 +114,7 @@ const schemaKaart = (schema, esc) => ({ o, i, def }) => `
       <span class="kaart-titel">${esc(def.naam || o.vak.naam)}</span>
       <span class="kaart-dosering">${esc([o.frequentie, o.volume].filter(Boolean).join(' · '))}</span>
       ${o.hoek ? `<span class="kaart-notitie">${esc(o.hoek)}</span>` : ''}
+      ${youtubeVideo(def.video) ? '<span class="kaart-notitie">▶ Met video</span>' : ''}
     </a></li>`;
 
 // Enkel de oefeningen voor thuis (startscherm "Vandaag")
@@ -141,6 +145,7 @@ export function oefeningHtml(schema, o, esc, { kop = 'h1' } = {}) {
     <div class="dosering-groot schema-dosering">
       ${doseringRegels(o).map((r, n) => n === 0 ? `<b>${esc(r)}</b>` : `<span>${esc(r)}</span>`).join('')}
     </div>
+    ${videoHtml(def.video, def.naam || o.vak.naam, esc)}
     ${def.uitvoering?.length ? `<h2 class="schema-kop">Zo doe je het</h2><ol class="schema-stappen">${def.uitvoering.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}
     ${o.progressie ? `<h2 class="schema-kop">Moeilijker maken</h2><p>Als je kinesitherapeut zegt dat het mag: ${esc(o.progressie.charAt(0).toLowerCase() + o.progressie.slice(1))}</p>` : ''}`;
 }
@@ -154,6 +159,7 @@ export function patientOefening(schema, blok, nr, esc) {
   return `
     <div class="viewer schema-oefening">
       ${oefeningHtml(schema, o, esc)}
+      <section id="mijn-reeksen"><h2 class="schema-kop">Wat deed je?</h2><div class="reeks-vak"></div></section>
       ${schema.pijnregel ? `<p class="hulp schema-pijn">${esc(schema.pijnregel)}</p>` : ''}
       <div class="viewer-nav">${link(vorige, '‹ Vorige oefening')}${link(volgende, 'Volgende oefening ›')}</div>
       <div class="patient-voet"><a class="knop knop-plat" href="#/oefenen">‹ Terug naar je oefeningen</a></div>
@@ -165,13 +171,63 @@ export function patientOefening(schema, blok, nr, esc) {
 const vandaag = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const dagTekst = d => new Date(d + 'T00:00:00').toLocaleDateString('nl-BE', { day: 'numeric', month: 'long', year: 'numeric' });
 
+// Oefeningen die bij déze patiënt mogelijk te belastend zijn, volgens graft en bijkomende ingreep. Enkel voor de therapeut.
+// De hoeken komen uit de vaktekst van de regel ("45–120+° knieflexie"), dus een aanpassing in de app telt meteen mee.
+const HAMSTRING_WEKEN = 6; // hamstringgraft: opletten met hamstringoefeningen in open keten tot en met deze week
+export function aandacht(schema, blok, t, week) {
+  if (!blok) return [];
+  const heeft = (tekst, re) => re.test(tekst || '');
+  const allo = heeft(t.graft, /allo/i);
+  const hamstring = !allo && heeft(t.graft, /hamstring|\bHT\b|semitend|gracilis/i);
+  const strekpees = !allo && heeft(t.graft, /patella|bot-pees|\bB?P?TB\b|quadriceps|\bQT\b/i);
+  const meniscus = heeft(t.ingreep, /menisc|ramp|wortel/i) && heeft(t.ingreep, /herstel|hecht|transplant/i);
+  const lijst = blok.oefeningen.map(o => {
+    const vak = o.vak?.naam || '';
+    const m = vak.match(/(\d+)(?:\s*[–-]\s*(\d+))?(\+)?\s*°/);
+    const tot = m ? Number(m[2] || m[1]) : 0;
+    return {
+      naam: `${schema.oefeningen[o.oefening]?.naam || vak}${plaatsVan(schema, o) === 'praktijk' ? '' : ' (thuis)'}`,
+      diep: !/OKC/.test(vak) && (tot > 90 || (tot === 90 && !!m?.[3]) || o.oefening === 'split-squat'),
+      strek: !!m && Number(m[1]) === 0 && !/BFR/.test(vak),
+      hamstring: /hamstring/i.test(`${vak} ${o.vak?.progressie || ''}`)
+    };
+  });
+  const namen = soort => [...new Set(lijst.filter(x => x[soort]).map(x => x.naam))];
+  const uit = [];
+  const voeg = (soort, tekst) => { const n = namen(soort); if (n.length) uit.push({ tekst, oefeningen: n }); };
+  if (meniscus) voeg('diep', `${t.ingreep}: geen belaste buiging voorbij 90° in de beschermde periode.`);
+  if (strekpees) {
+    voeg('diep', `Graft ${t.graft}: opletten met diep belast buigen.`);
+    voeg('strek', `Graft ${t.graft}: opletten met zwaar volledig strekken.`);
+  }
+  if (hamstring && (week == null || week <= HAMSTRING_WEKEN)) voeg('hamstring', `Graft ${t.graft}: opletten met hamstringoefeningen in open keten in de eerste 5 à 6 weken, ook als opbouw.`);
+  return uit;
+}
+
+// Laatste feedback na het oefenen in deze stap: enkel een volledige, groene ingave opent de volgende stap.
+function knieKlaar(sessies, licht, sinds) {
+  if (!licht) return { ok: false, tekst: 'Nog geen feedback van de patiënt in de laatste 3 dagen' };
+  const s = sessies.find(x => x.datum === licht.datum);
+  const kop = `Laatste feedback (${dagTekst(licht.datum)}): ${LICHT[licht.kleur].naam.toLowerCase()}`;
+  if (licht.kleur !== 'groen') return { ok: false, tekst: `${kop}${licht.redenen.length ? `, ${licht.redenen.join(', ')}` : ''}` };
+  if (s.gedaan === 'niet') return { ok: false, tekst: `${kop}, maar de patiënt oefende die dag niet` };
+  if (s.pijn == null || !s.zwelling || !s.stijfheid) return { ok: false, tekst: `${kop}, maar pijn, zwelling of stijfheid is niet ingevuld` };
+  if (sinds && s.datum <= sinds) return { ok: false, tekst: `${kop}, maar nog geen feedback sinds deze stap vrijgegeven is` };
+  return { ok: true, tekst: `${kop}, geen extra pijn, zwelling of stijfheid` };
+}
+
 // doelen = voortgang van de huidige fase: { fase, voldaan, totaal }
 export async function schemaPanelen(box, t, herlaad, doelen) {
   const { esc } = ctx;
   const schemas = (await laadSchemas()).filter(s => hoortBij(s, t.protocol_id));
   if (!schemas.length) { box.innerHTML = ''; return; }
-  let licht = null, lichtGekend = true;
-  try { licht = huidigLicht(await bron.sessiesVan(t.patient_id), vandaag()); } catch { lichtGekend = false; }
+  let licht = null, lichtGekend = true, sessies = [], rijen = [], reeksFout = '';
+  await Promise.all([
+    bron.sessiesVan(t.patient_id).then(r => { sessies = r; licht = huidigLicht(r, vandaag()); }).catch(() => { lichtGekend = false; }),
+    bron.reeksenVan(t.patient_id).then(r => { rijen = r; }).catch(e => {
+      reeksFout = /oefenreeksen|does not exist|schema cache/i.test(e.message || '') ? 'Voer eerst 026_oefenreeksen.sql uit in Supabase.' : (e.message || 'Er liep iets mis.');
+    })
+  ]);
   const weken = t.startdatum ? Math.floor((Date.now() - new Date(t.startdatum + 'T00:00:00').getTime()) / (7 * 864e5)) : null;
   const openDoelen = doelen ? doelen.totaal - doelen.voldaan : 0;
   const stap = (s, b) => `stap ${s.blokken.indexOf(b) + 1} van ${s.blokken.length}: ${b.titel}`;
@@ -189,23 +245,28 @@ export async function schemaPanelen(box, t, herlaad, doelen) {
       : wijze === 'geen-datum' ? 'niets: er is geen operatiedatum ingevuld' : 'niets: de operatie is nog niet voorbij';
     const teVroeg = volgende && weken != null && weken < volgende.van;
     const nog = teVroeg ? volgende.van - weken : 0;
+    const knie = lichtGekend ? knieKlaar(sessies, licht, wijze === 'vrij' ? inst.sinds : null) : { ok: false, tekst: 'De feedback van de patiënt kon niet opgehaald worden' };
+    const meldingen = (b, kop) => { const a = aandacht(s, b, t, weken); return a.length ? `<div class="schema-aandacht"><b>${kop}</b><ul>${a.map(x => `<li>${esc(x.tekst)}<br><span class="hulp">${esc(x.oefeningen.join(' · '))}</span></li>`).join('')}</ul></div>` : ''; };
     const regel = (ok, tekst) => `<li class="${ok ? 'ok' : 'nog'}">${tekst}</li>`;
     return `
       <div class="paneel schema-paneel">
         <h2>${esc(s.titel_therapeut || s.titel)}${s.status === 'concept' ? ' <span class="label label-concept">concept</span>' : ''}</h2>
         <p>De patiënt ziet: ${ziet}${weken != null && auto && auto !== blok && wijze !== 'uit' ? `<br><span class="hulp">Volgens de datum (week ${weken}) kan hij ten vroegste aan ${esc(stap(s, auto))} zitten.</span>` : ''}</p>
+        ${meldingen(blok, 'Let op bij deze patiënt, in deze stap')}
+        ${blok ? `<details class="schema-reeksen" data-reeksen="${esc(s.id)}"><summary>Gewicht en herhalingen</summary><div></div></details>` : ''}
         ${volgende ? `
         <h3 class="schema-plaats">Voor je ${esc(stap(s, volgende))} vrijgeeft</h3>
         <ul class="schema-voorwaarden">
           ${weken == null ? regel(false, 'Er is geen operatiedatum ingevuld: kijk de week zelf na.')
             : regel(!teVroeg, `Ten vroegste vanaf week ${volgende.van}${teVroeg ? ` · nog ${nog} ${nog === 1 ? 'week' : 'weken'}` : ' · bereikt'}`)}
           ${doelen?.totaal ? regel(!openDoelen, `Doelen van fase ${doelen.fase}: ${doelen.voldaan} van ${doelen.totaal} voldaan`) : ''}
-          ${licht ? regel(licht.kleur === 'groen', `Laatste feedback (${dagTekst(licht.datum)}): ${LICHT[licht.kleur].naam.toLowerCase()}${licht.redenen.length ? `, ${esc(licht.redenen.join(', '))}` : ''}`)
-            : `<li>${lichtGekend ? 'Geen recente feedback van de patiënt' : 'De feedback van de patiënt kon niet opgehaald worden'}</li>`}
+          ${regel(knie.ok, esc(knie.tekst))}
           ${(volgende.voorwaarden || []).map(v => `<li>Zelf na te gaan: ${esc(v)}</li>`).join('')}
-        </ul>` : blok ? '<p class="hulp">Dit is de laatste stap.</p>' : ''}
+        </ul>
+        ${meldingen(volgende, 'Let op bij deze patiënt, in de volgende stap')}
+        ${!teVroeg && !knie.ok ? '<p class="hulp">Vrijgeven kan zodra de patiënt na het oefenen aanduidt dat er geen extra pijn, zwelling of stijfheid is.</p>' : ''}` : blok ? '<p class="hulp">Dit is de laatste stap.</p>' : ''}
         <div class="knoppen">
-          ${volgende ? `<button class="knop knop-hoofd" data-schema-vrij="${esc(s.id)}" ${teVroeg ? 'disabled' : ''}>Volgende stap vrijgeven</button>` : ''}
+          ${volgende ? `<button class="knop knop-hoofd" data-schema-vrij="${esc(s.id)}" ${teVroeg || !knie.ok ? 'disabled' : ''}>Volgende stap vrijgeven</button>` : ''}
           ${vorige ? `<button class="knop knop-plat" data-schema-terug="${esc(s.id)}">Eén stap terug</button>` : ''}
           <button class="knop knop-plat" data-bijsturen="${esc(s.id)}">Andere stap kiezen</button>
           <a class="knop knop-plat" href="#/schema/${encodeURIComponent(s.id)}${blok ? '/' + encodeURIComponent(blok.id) : ''}">Schema bekijken</a>
@@ -223,12 +284,43 @@ export async function schemaPanelen(box, t, herlaad, doelen) {
   const koppel = (naam, fn) => box.querySelectorAll(`[data-${naam}]`).forEach(k =>
     k.addEventListener('click', () => fn(schemas.find(x => x.id === k.getAttribute(`data-${naam}`)))));
 
+  // Per oefening van de huidige stap: vorige keren, of het zwaarder mag, en noteren
+  box.querySelectorAll('[data-reeksen]').forEach(d => {
+    const s = schemas.find(x => x.id === d.dataset.reeksen);
+    const { blok } = stand(s);
+    const vak = d.querySelector('div');
+    if (reeksFout) { vak.innerHTML = `<p>${esc(reeksFout)}</p>`; return; }
+    const basisVan = o => ({ patient_id: t.patient_id, schema_id: s.id, blok: blok.id, oefening: o.oefening, plaats: plaatsVan(s, o) });
+    const oordeel = o => {
+      const m = magZwaarder(reeksenVoor(rijen, reeksSleutel(basisVan(o))), blok.id, sessies);
+      return m === 'ja' ? '<span class="label label-aan">Mag zwaarder</span> <span class="hulp">Twee keer na elkaar alles gehaald, met een rustige knie.</span>'
+        : m === 'knie' ? '<span class="label label-concept">Nog niet verzwaren</span> <span class="hulp">Twee keer alles gehaald, maar er is geen volledige groene feedback van na die dag.</span>' : '';
+    };
+    vak.innerHTML = `<ul class="reeks-lijst">${blok.oefeningen.map((o, i) => `<li data-i="${i}">
+      <h4>${esc(s.oefeningen[o.oefening]?.naam || o.vak?.naam || '')} <span class="hulp">· ${plaatsVan(s, o) === 'praktijk' ? 'praktijk' : 'thuis'} · ${esc(o.volume || '')}</span></h4>
+      <p data-oordeel>${oordeel(o)}</p><div class="reeks-vak"></div><div data-verloop></div></li>`).join('')}</ul>`;
+    vak.querySelectorAll('li[data-i]').forEach(li => {
+      const o = blok.oefeningen[Number(li.dataset.i)];
+      const verloop = () => {
+        const alle = reeksenVoor(rijen, reeksSleutel(basisVan(o)));
+        li.querySelector('[data-oordeel]').innerHTML = oordeel(o);
+        li.querySelector('[data-verloop]').innerHTML = alle.length > 2 ? `<details><summary>Alle keren (${alle.length})</summary><ul>${alle.map(r => `<li>${datumKort(r.datum)}: ${esc(reeksTekst(r))}${r.gehaald ? ' · alles gehaald' : ''}</li>`).join('')}</ul></details>` : '';
+      };
+      verloop();
+      reeksenVak(li.querySelector('.reeks-vak'), { ctx, o, basis: basisVan(o), rijen, bewaar: async rij => {
+        try { await bron.bewaarReeksen(rij); } catch (e) { ctx.melding(e.message || 'Er liep iets mis.'); return false; }
+        rijen = reeksenSamen(rijen, [rij]); verloop(); ctx.melding('Bewaard.');
+        return true;
+      } });
+    });
+  });
+
   koppel('schema-vrij', async s => {
     const { volgende } = stand(s);
     const letOp = [
       weken == null ? 'Er is geen operatiedatum ingevuld, dus de week kan niet nagekeken worden.' : '',
       openDoelen > 0 ? `Nog niet voldaan in fase ${doelen.fase}: ${openDoelen} van ${doelen.totaal} doelen.` : '',
-      licht && licht.kleur !== 'groen' ? `De laatste feedback van de patiënt is ${LICHT[licht.kleur].naam.toLowerCase()}.` : ''
+      ...aandacht(s, volgende, t, weken).map(x => x.tekst)
     ].filter(Boolean);
     if (!await ctx.bevestig('Volgende stap vrijgeven?',
       `${letOp.length ? `Let op: ${letOp.join(' ')} ` : ''}De patiënt ziet daarna ${stap(s, volgende)}.`, 'Vrijgeven')) return;
@@ -244,7 +336,7 @@ export async function schemaPanelen(box, t, herlaad, doelen) {
     const r = await ctx.dialoog({
       titel: `${s.titel}: andere stap`, okTekst: 'Bewaren',
       velden: [
-        { soort: 'uitleg', tekst: 'Kies zelf de stap, bijvoorbeeld als de patiënt later instapt of na een bijkomende ingreep. De app houdt je hier niet tegen als de week nog niet bereikt is.' },
+        { soort: 'uitleg', tekst: 'Kies zelf de stap, bijvoorbeeld als de patiënt later instapt of na een bijkomende ingreep. De app houdt je hier niet tegen als de week nog niet bereikt is of de feedback ontbreekt.' },
         { naam: 'keuze', label: 'Wat ziet deze patiënt?', soort: 'keuze', waarde: nu, opties: [
           ...s.blokken.map((b, i) => ({ waarde: b.id, label: `Stap ${i + 1}: ${b.titel}${weken != null && weken < b.van ? ' (week nog niet bereikt)' : ''}` })),
           { waarde: 'uit', label: 'Niet tonen aan de patiënt' }
@@ -315,8 +407,16 @@ const oefeningVelden = def => [
   { naam: 'naam', label: 'Naam voor de patiënt', waarde: def.naam || '', verplicht: true },
   { naam: 'plaats', label: 'Standaard: waar?', soort: 'keuze', waarde: def.plaats || 'thuis', opties: [
     { waarde: 'thuis', label: 'Thuis' }, { waarde: 'praktijk', label: 'Samen met je kine in de praktijk' }] },
-  { naam: 'uitvoering', label: 'Zo doe je het', soort: 'tekstvak', rijen: 6, waarde: (def.uitvoering || []).join('\n'), hulp: 'Eén stap per regel.' }
+  { naam: 'uitvoering', label: 'Zo doe je het', soort: 'tekstvak', rijen: 6, waarde: (def.uitvoering || []).join('\n'), hulp: 'Eén stap per regel.' },
+  { naam: 'video', label: 'Video (link van YouTube)', waarde: def.video || '', inputmode: 'url', placeholder: 'https://youtu.be/…', hulp: 'Leeg = geen video.' }
 ];
+// Een oefening uit het dialoogvenster. Een link die geen YouTube-video is, wordt niet bewaard.
+function oefeningUit(r, oud = {}) {
+  const { video, ...rest } = oud;
+  if (r.video && !youtubeVideo(r.video)) ctx.melding('Die link is geen YouTube-video. De video is niet bewaard.');
+  const link = !r.video ? '' : youtubeVideo(r.video) ? r.video : video;
+  return { ...rest, naam: r.naam, plaats: r.plaats, uitvoering: regels(r.uitvoering), ...(link ? { video: link } : {}) };
+}
 
 export async function toonSchema(delen) {
   const { esc, inhoud } = ctx;
@@ -365,6 +465,7 @@ export async function toonSchema(delen) {
       ${online ? '' : ' <b>Zonder internet kan je niets wijzigen.</b>'}</p>
     <div class="beheer-balk">
       <button class="knop knop-plat" id="schema-algemeen" ${online ? '' : 'disabled'}>Algemene teksten</button>
+      <button class="knop knop-plat" id="schema-videos" ${online ? '' : 'disabled'}>Video's (${Object.values(s.oefeningen).filter(d => youtubeVideo(d.video)).length} van ${Object.keys(s.oefeningen).length})</button>
     </div>
     <nav class="schema-blokken" aria-label="Blokken">${s.blokken.map(b => `
       <a class="knop ${b.id === blok.id ? 'knop-hoofd' : 'knop-plat'} klein" href="#/schema/${encodeURIComponent(s.id)}/${encodeURIComponent(b.id)}"
@@ -399,12 +500,29 @@ export async function toonSchema(delen) {
     bewaar(s, k => { k.titel = r.titel; k.uitleg = r.uitleg; k.pijnregel = r.pijnregel; k.status = r.status; k.notitie_therapeut = regels(r.notities); }, blok.id);
   });
 
+  // Alle video's in één keer: een veld per oefening
+  $('#schema-videos')?.addEventListener('click', async () => {
+    const alle = Object.entries(s.oefeningen);
+    const r = await ctx.dialoog({ titel: "Video's van YouTube", okTekst: 'Bewaren', velden: [
+      { soort: 'uitleg', tekst: 'Plak per oefening de link van YouTube. De patiënt ziet dan een knop "Bekijk de video". Een verborgen video mag, een privévideo werkt niet.' },
+      ...alle.map(([, d], i) => ({ naam: `video${i}`, label: d.naam, waarde: d.video || '', inputmode: 'url', placeholder: 'https://youtu.be/…' }))
+    ] });
+    if (!r) return;
+    const fout = alle.filter((_, i) => r[`video${i}`] && !youtubeVideo(r[`video${i}`])).map(([, d]) => d.naam);
+    await bewaar(s, k => alle.forEach(([id], i) => {
+      const link = r[`video${i}`];
+      if (!link) delete k.oefeningen[id].video;
+      else if (youtubeVideo(link)) k.oefeningen[id].video = link;
+    }), blok.id);
+    if (fout.length) ctx.melding(`Geen YouTube-link, niet bewaard: ${fout.join(', ')}.`);
+  });
+
   $('#blok-wijzig')?.addEventListener('click', async () => {
     const r = await ctx.dialoog({ titel: `${blok.titel}: weken en voorwaarden`, okTekst: 'Bewaren', velden: [
       { soort: 'uitleg', tekst: 'Week 0 is de eerste week na de operatie. Je kan deze stap ten vroegste vrijgeven vanaf de week "van".' },
       { naam: 'van', label: 'Van week', type: 'number', inputmode: 'numeric', waarde: blok.van, verplicht: true },
       { naam: 'tot', label: 'Tot week', type: 'number', inputmode: 'numeric', waarde: blok.tot ?? '', hulp: 'Leeg = en verder.' },
-      { naam: 'poort', label: 'Poort (enkel voor het team)', waarde: blok.poort || '' },
+      { naam: 'poort', label: 'Fase (enkel voor het team)', waarde: blok.poort || '' },
       { naam: 'voorwaarden', label: 'Voorwaarden om deze stap vrij te geven', soort: 'tekstvak', rijen: 4, waarde: (blok.voorwaarden || []).join('\n'), hulp: 'Eén voorwaarde per regel. Enkel voor het team.' }
     ] });
     if (!r) return;
@@ -425,7 +543,7 @@ export async function toonSchema(delen) {
       const d = await ctx.dialoog({ titel: 'Nieuwe oefening', okTekst: 'Verder', velden: oefeningVelden({}) });
       if (!d) return;
       id = slug(d.naam); let n = 2; while (s.oefeningen[id]) id = `${slug(d.naam)}-${n++}`;
-      nieuweDef = { naam: d.naam, plaats: d.plaats, uitvoering: regels(d.uitvoering) };
+      nieuweDef = oefeningUit(d);
     }
     const r = await ctx.dialoog({ titel: `Dosering in ${blok.titel}`, okTekst: 'Toevoegen', velden: regelVelden({ ...s, oefeningen: { ...s.oefeningen, ...(nieuweDef ? { [id]: nieuweDef } : {}) } }, { oefening: id }) });
     if (!r) return;
@@ -442,7 +560,8 @@ export async function toonSchema(delen) {
       const r = await ctx.dialoog({ titel: 'Oefening wijzigen', okTekst: 'Bewaren', velden: [
         { soort: 'uitleg', tekst: `Geldt voor ${aantal === 1 ? 'het ene blok' : `alle ${aantal} blokken`} waarin deze oefening staat. De dosering wijzig je per blok.` },
         ...oefeningVelden(def)] });
-      if (r) bewaar(s, k => { k.oefeningen[o.oefening] = { ...def, naam: r.naam, plaats: r.plaats, uitvoering: regels(r.uitvoering) }; }, blok.id);
+      const nieuw = r && oefeningUit(r, def);
+      if (r) bewaar(s, k => { k.oefeningen[o.oefening] = nieuw; }, blok.id);
     } else if (el.dataset.actie === 'op' || el.dataset.actie === 'neer') {
       const j = el.dataset.actie === 'op' ? i - 1 : i + 1;
       bewaar(s, metBlok(b => { [b.oefeningen[i], b.oefeningen[j]] = [b.oefeningen[j], b.oefeningen[i]]; }), blok.id);

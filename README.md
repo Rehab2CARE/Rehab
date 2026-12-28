@@ -237,7 +237,7 @@ tegel open stond, zodat je na bv. een testmoment op dezelfde plek terugkomt.
   kan hij ook een vorige dag kiezen, als hij het vergat. Hij kiest de dag en duidt aan: **Ja, alles gedaan**, **Ja, een deel**
   of **Nee, niet geoefend**, met feedback: pijn (0–10), zwelling, wat ging goed, wat was moeilijk.
   Er is niets vooraf ingevuld. Heeft hij geoefend, dan moet hij een pijnscore kiezen; bij **Nee, niet geoefend** hoeft dat niet.
-  Zwelling, stijfheid en de tekstvakken zijn optioneel.
+  Zwelling, stijfheid en de tekstvakken zijn optioneel. Heeft hij een oefenschema, dan zijn zwelling en stijfheid na het oefenen wel verplicht.
   Eén ingave per dag; een dag kan hij nog aanpassen. Geen reeks of druk om elke dag te oefenen.
 - Jij ziet in de strook **Oefensessies** dezelfde kalender (✓ alles, ◐ een deel, ✕ niet), het aantal dagen geoefend en de
   gemiddelde pijn van de laatste 14 dagen, een **signaal** bij oranje of rood, een pijngrafiek en de feedback.
@@ -260,15 +260,31 @@ tegel open stond, zodat je na bv. een testmoment op dezelfde plek terugkomt.
 - Dit zijn gezondheidsgegevens die de patiënt zelf ingeeft: voor echte patiënten hoort dit bij het GDPR-advies.
 
 ## Quadricepsschema: stap per stap vrijgeven
+
+### Eenmalig instellen in Supabase
+- **SQL Editor**: plak `supabase/migraties/026_oefenreeksen.sql` en klik **Run** (gewicht en herhalingen per reeks).
+  Doe dit **voor** je versie 62 van de app online zet. `018` en `019` blijven ook nodig, zoals voorheen.
+
+### Hoe het werkt
 - Het schema bestaat uit stappen. De patiënt ziet één stap, en gaat pas verder als jij de volgende **vrijgeeft**. Dat gebeurt niet vanzelf.
 - Bij de patiënt, onder **Opvolging**, zie je de huidige stap en wat je best nakijkt: de week (de vroegste datum), de doelen van de fase,
   de laatste feedback van de patiënt (hoogstens 3 dagen oud) en de voorwaarden van die stap.
-- **Volgende stap vrijgeven** kan pas vanaf de week van die stap. Staan er nog doelen open of was de feedback oranje of rood, dan
+- **Volgende stap vrijgeven** kan pas als de week bereikt is **en** de patiënt na het oefenen zelf aanduidde dat er geen extra pijn,
+  zwelling of stijfheid is (groen, alles ingevuld, van na de dag waarop je de huidige stap vrijgaf). Staan er nog doelen open, dan
   waarschuwt de app; jij beslist. **Eén stap terug** kan altijd.
 - **Andere stap kiezen** gebruik je als een patiënt later instapt of na een bijkomende ingreep. Daar kan je ook het schema verbergen.
   Koos je nog niets, dan ziet de patiënt stap 1, ook als de operatie al langer geleden is.
 - De voorwaarden pas je aan via **Schema bekijken → Weken en voorwaarden wijzigen**. De startvoorwaarden zijn een voorstel, na te kijken.
-- Geen nieuwe SQL nodig (wel `018` en `019`, zoals voorheen).
+- **Video per oefening:** open het schema en tik op **Video's**. Plak per oefening de link van YouTube (ook een short of een verborgen video;
+  een privévideo werkt niet). De patiënt ziet bij de oefening **Bekijk de video**. De video laadt pas als hij daarop tikt en heeft internet nodig.
+  Vanaf dan ziet YouTube (Google) dat dit toestel de video bekijkt: neem dat mee in het privacyadvies.
+- **Gewicht en herhalingen:** de patiënt noteert ze per reeks onderaan de oefening (**Vandaag noteren**), ook zonder internet. Jij doet dat bij
+  de patiënt onder **Gewicht en herhalingen**. Eén ingave per oefening per dag; noteren jullie allebei, dan blijft de laatste staan.
+  Je ziet de vorige keer en **Mag zwaarder** als de patiënt twee keer na elkaar met hetzelfde gewicht alles haalde en de knie daarna rustig bleef
+  (volledige, groene feedback van na die dag). De patiënt ziet die melding niet.
+- **Let op bij deze patiënt:** volgens graft en bijkomende ingreep toont de app, enkel aan jou, oefeningen die te belastend kunnen zijn.
+  Meniscusherstel: belaste buiging voorbij 90°. Patella- of quadricepspees: diep belast buigen en zwaar volledig strekken.
+  Hamstringgraft: hamstringoefeningen in open keten, tot en met week 6. De app leest de hoeken uit de vaktekst van de oefening. Ze blokkeert niets: jij beslist.
 
 ## Opbouw
 

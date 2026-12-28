@@ -251,13 +251,14 @@ export async function mijnProgrammas() {
 
 // Patiëntenmodus (enkel het team): alles wat deze patiënt op zijn eigen scherm krijgt (SQL 025)
 export async function bekijkAlsPatient(patientId) {
-  const [mijn, programmas, sessies, games] = await Promise.all([
+  const [mijn, programmas, sessies, games, reeksen] = await Promise.all([
     sb.rpc('bekijk_als_patient', { patient: patientId }).then(ok),
     sb.from('programmas').select(MIJN_PROGRAMMA).eq('patient_id', patientId).eq('actief', true).order('aangemaakt').then(ok),
     sb.from('oefensessies').select(MIJN_SESSIE).eq('patient_id', patientId).order('datum', { ascending: false }).limit(120).then(ok),
-    gamesVan(patientId).catch(() => false)
+    gamesVan(patientId).catch(() => false),
+    reeksenVan(patientId).catch(() => null)
   ]);
-  return { opvolging: mijn.opvolging || [], resultaten: mijn.resultaten || [], therapeut: mijn.therapeut || '', programmas, sessies, games };
+  return { opvolging: mijn.opvolging || [], resultaten: mijn.resultaten || [], therapeut: mijn.therapeut || '', programmas, sessies, games, reeksen };
 }
 
 // ---------- Protocollen (opvolging stap 1, enkel het team) ----------
@@ -421,6 +422,17 @@ export async function zetGezien(ids, stand) {
   let vraag = sb.from('oefensessies').update({ gezien_op: new Date().toISOString() }).in('id', ids);
   if (stand) vraag = vraag.lte('gewijzigd', stand);
   ok(await vraag);
+}
+// Gewicht en herhalingen per reeks (SQL 026): één rij per patiënt, oefening en dag
+const REEKSEN = 'patient_id, schema_id, blok, oefening, plaats, datum, eenheid, reeksen, gehaald';
+export async function reeksenVan(patientId) {
+  return ok(await sb.from('oefenreeksen').select(REEKSEN).eq('patient_id', patientId).order('datum', { ascending: false }).limit(500));
+}
+export async function mijnReeksen() {
+  return ok(await sb.from('oefenreeksen').select(REEKSEN).order('datum', { ascending: false }).limit(500));
+}
+export async function bewaarReeksen(rij) {
+  ok(await sb.from('oefenreeksen').upsert({ ...rij, gewijzigd: new Date().toISOString() }, { onConflict: 'patient_id,schema_id,oefening,plaats,datum' }));
 }
 export async function wisSessie(id) {
   ok(await sb.from('oefensessies').delete().eq('id', id));

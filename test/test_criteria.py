@@ -265,12 +265,23 @@ def main():
         expect(paneel).to_contain_text('stap 3 van 11')      # wat volgens de datum kan
         expect(paneel).to_contain_text('2 van 5 voldaan'); expect(paneel).to_contain_text('oranje, pijn 5/10')
         patient_ziet('Stap 1 van 11')
-        p.click('[data-schema-vrij]')
-        expect(p.locator('#dialoog')).to_contain_text('3 van 5 doelen'); expect(p.locator('#dialoog')).to_contain_text('oranje')
+        expect(p.locator('[data-schema-vrij]')).to_be_disabled(); expect(paneel).to_contain_text('Vrijgeven kan zodra de patiënt')
+        # Enkel een volledige, groene ingave na het oefenen, van na het vrijgeven van de huidige stap, opent de volgende
+        vandaag, gisteren = date.today().isoformat(), (date.today() - timedelta(days=1)).isoformat()
+        def feedback(sinds=None, **v):
+            p.evaluate("""([v, sinds]) => { const s = JSON.parse(localStorage.getItem('mock-server')); Object.assign(s.sessies[0], v);
+                if (sinds) s.trajecten[0].schemas.quadriceps.sinds = sinds; localStorage.setItem('mock-server', JSON.stringify(s)); }""", [v, sinds])
+            p.reload(); expect(paneel).to_contain_text('De patiënt ziet')
+        for v, reden in (({'pijn': 1}, 'niet ingevuld'), ({'zwelling': 'geen', 'stijfheid': 'zelfde', 'gedaan': 'niet'}, 'oefende die dag niet'),
+                         ({'gedaan': 'alles', 'zwelling': 'meer'}, 'meer zwelling')):
+            feedback(**v); expect(paneel).to_contain_text(reden); expect(p.locator('[data-schema-vrij]')).to_be_disabled()
+        feedback(zwelling='geen'); expect(paneel).to_contain_text('geen extra pijn, zwelling of stijfheid')
+        p.click('[data-schema-vrij]'); expect(p.locator('#dialoog')).to_contain_text('3 van 5 doelen')
         p.click('#dialoog-annuleer'); expect(paneel).to_contain_text('ziet: stap 1 van 11')
-        for n in (2, 3):
-            p.click('[data-schema-vrij]'); p.click('#dialoog-ok')
-            expect(paneel).to_contain_text(f'ziet: stap {n} van 11')
+        p.click('[data-schema-vrij]'); p.click('#dialoog-ok'); expect(paneel).to_contain_text('ziet: stap 2 van 11')
+        expect(paneel).to_contain_text('nog geen feedback sinds deze stap'); expect(p.locator('[data-schema-vrij]')).to_be_disabled()
+        feedback(sinds=gisteren)
+        p.click('[data-schema-vrij]'); p.click('#dialoog-ok'); expect(paneel).to_contain_text('ziet: stap 3 van 11')
         expect(p.locator('[data-schema-vrij]')).to_be_disabled(); expect(paneel).to_contain_text('nog 1 week')
         patient_ziet('Stap 3 van 11')
         p.click('[data-schema-terug]'); p.click('#dialoog-ok'); expect(paneel).to_contain_text('ziet: stap 2 van 11')
@@ -291,6 +302,124 @@ def main():
         assert inhoud['uitleg'] == 'EIGEN TEKST' and len(inhoud['blokken']) == 11
         ctx.close()
         stap('quadricepsschema: stap vrijgeven op week en doelen, terugzetten, kiezen en verbergen')
+
+        # Video's van YouTube bij de oefeningen (YouTube zelf wordt nagebootst)
+        s = data(); s['trajecten'][0].update(protocol_id='vkb', startdatum=(date.today() - timedelta(days=15)).isoformat())
+        s['protocollen'][0]['id'] = 'vkb'
+        for f in s['fasen']: f['protocol_id'] = 'vkb'
+        ctx, p = open_app(browser, s, 1024, 1366, 'camille@test.be')
+        expect(p.locator('.tegel-patienten')).to_be_visible()
+        links = p.evaluate("""async () => { const { youtubeVideo: y } = await import('/js/video.js');
+            return ['https://www.youtube.com/watch?v=abcdefghijk&t=1m5s', 'youtu.be/abcdefghijk?si=x', 'https://youtube.com/shorts/abcdefghijk', 'https://vimeo.com/123', 'https://evil.be/watch?v=abcdefghijk', 'javascript:alert(1)', '', 'https://youtu.be/abc"><b>'].map(y); }""")
+        assert links[0] == {'id': 'abcdefghijk', 'start': 65, 'staand': False} and links[1]['id'] == 'abcdefghijk' and links[2]['staand'] and links[3:] == [None] * 5, links
+        p.goto(BASIS + '#/schema/quadriceps/week-0-1')
+        expect(p.locator('#schema-videos')).to_have_text("Video's (0 van 27)")
+        p.click('#schema-videos')
+        p.fill('#dialoog [name=video0]', 'https://youtu.be/abcdefghijk'); p.fill('#dialoog [name=video1]', 'geen link'); p.click('#dialoog-ok')
+        expect(p.locator('#schema-videos')).to_have_text("Video's (1 van 27)")
+        expect(p.locator('#melding')).to_contain_text('niet bewaard: Knie strekken tegen een elastiek')
+        # Een oefening wijzigen houdt de video
+        p.locator('[data-actie=oefening]').first.click(); expect(p.locator('#dialoog [name=video]')).to_have_value('https://youtu.be/abcdefghijk')
+        p.fill('#dialoog [name=naam]', 'Quad set'); p.fill('#dialoog [name=video]', 'fout'); p.click('#dialoog-ok')
+        expect(p.locator('.schema-vak h3').first).to_have_text('Quad set')
+        expect(p.locator('#schema-videos')).to_have_text("Video's (1 van 27)")
+        s2 = json.loads(p.evaluate("localStorage.getItem('mock-server')")); ctx.close()
+        ctx, p = open_app(browser, s2, 390, 844, 'PT-TEST22')
+        verzoeken = []
+        ctx.route('https://www.youtube-nocookie.com/**', lambda r: (verzoeken.append(r.request.url), r.fulfill(body='<p>video</p>', content_type='text/html')))
+        expect(p.locator('.snelrij[href="#/vooruitgang"]')).to_be_visible(); p.wait_for_timeout(800)
+        p.goto(BASIS + '#/oefenen')
+        expect(p.locator('.schema .kaart', has_text='Met video')).to_have_count(1)
+        p.goto(BASIS + '#/schema/quadriceps/0')
+        expect(p.locator('[data-video-start]')).to_be_visible(); assert not verzoeken  # niets naar YouTube vóór de tik
+        p.click('[data-video-start]'); expect(p.locator('.video iframe')).to_be_visible()
+        p.wait_for_timeout(300); assert '/embed/abcdefghijk?' in verzoeken[0], verzoeken
+        p.evaluate("window.dispatchEvent(new Event('online'))"); p.wait_for_timeout(600)
+        expect(p.locator('.video iframe')).to_be_visible()  # bijwerken onderbreekt de video niet
+        assert p.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        p.goto(BASIS + '#/schema/quadriceps/1'); expect(p.locator('.viewer h1')).to_be_visible(); expect(p.locator('.video')).to_have_count(0)
+        p.goto(BASIS + '#/schema/quadriceps/0'); expect(p.locator('[data-video-start]')).to_be_visible()
+        ctx.set_offline(True); p.click('[data-video-start]'); expect(p.locator('#melding')).to_contain_text('internet'); expect(p.locator('.video iframe')).to_have_count(0)
+        ctx.close()
+        stap("quadricepsschema: YouTube-video's toevoegen en bekijken, pas laden na een tik")
+
+        # Meldingen volgens graft en ingreep: enkel bij de juiste oefeningen
+        ctx, p = open_app(browser, s, 1024, 1366, 'camille@test.be')
+        expect(p.locator('.tegel-patienten')).to_be_visible()
+        m = p.evaluate("""async () => { const { aandacht, laadSchema } = await import('/js/schemas.js'); const s = await laadSchema('quadriceps');
+            const f = (blok, t, week) => aandacht(s, s.blokken.find(b => b.id === blok), t, week).map(x => [x.tekst, x.oefeningen.length]);
+            const HT = { graft: 'Hamstringpees (HT)' }, BTB = { graft: 'Bot-pees-bot (BTB)' }, QT = { graft: 'Quadricepspees (QT)' }, MH = { graft: '', ingreep: 'Meniscusherstel' };
+            return { ht3: f('week-3-4', HT, 3), ht6: f('week-6-8', HT, 6), ht7: f('week-6-8', HT, 7), ht24: f('week-24-plus', HT, 30), btb3: f('week-3-4', BTB, 3), btb16: f('week-16-24', BTB, 17),
+              qt24: f('week-24-plus', QT, 30), mh8: f('week-8-12', MH, 9), mh16: f('week-16-24', MH, 17), geen: f('week-24-plus', { graft: 'Allograft', ingreep: 'Geen' }, 30),
+              rand: f('week-16-24', { graft: 'Allograft patellapees', ingreep: 'Partiële meniscectomie' }, 17) }; }""")
+        assert [x[1] for x in m['ht3']] == [1] and len(m['ht6']) == 1 and m['ht7'] == m['ht24'] == m['btb3'] == m['mh8'] == m['geen'] == m['rand'] == [], m
+        assert len(m['btb16']) == 1 and len(m['qt24']) == 2 and m['qt24'][1][1] == 1 and 'beschermde periode' in m['mh16'][0][0] and m['mh16'][0][1] == 4, m
+        ctx.close()
+        stap('quadricepsschema: meldingen volgens graft en ingreep')
+
+        # Reeksen: de patiënt noteert (ook zonder internet), de therapeut ziet de vorige keer en of het zwaarder mag
+        d = lambda n: (date.today() - timedelta(days=n)).isoformat()
+        s = data(); s['trajecten'][0].update(protocol_id='vkb', graft='Hamstringpees (HT)', startdatum=d(24), schemas={'quadriceps': {'blok': 'week-3-4', 'sinds': d(9)}})
+        s['protocollen'][0]['id'] = 'vkb'
+        for f in s['fasen']: f['protocol_id'] = 'vkb'
+        reeks = lambda n, oef='slr', plaats='thuis', **k: {'patient_id': 'u-pat', 'schema_id': 'quadriceps', 'blok': 'week-3-4', 'oefening': oef, 'plaats': plaats, 'datum': d(n), 'eenheid': 'keer',
+                                                           'reeksen': [{'gewicht': 1.5, 'aantal': 12}, {'gewicht': 1.5, 'aantal': 10}], 'gehaald': True, **k}
+        goed = lambda n, **k: {'id': f'g{n}', 'patient_id': 'u-pat', 'datum': d(n), 'gedaan': 'alles', 'pijn': 1, 'zwelling': 'geen', 'stijfheid': 'zelfde', 'goed': '', 'moeilijk': '', **k}
+        s['reeksen'] = [reeks(5), reeks(3)]; s['sessies'] = [goed(2)]
+        ctx, p = open_app(browser, s, 390, 844, 'PT-TEST22')
+        expect(p.locator('.snelrij[href="#/vooruitgang"]')).to_be_visible(); p.wait_for_timeout(800)
+        # Ook met enkel een schema (geen programma) kan de patiënt de dag aanduiden; zwelling en stijfheid zijn dan verplicht
+        p.click('#vandaag-aanduiden'); p.check('#dialoog [name=gedaan][value=alles]', force=True); p.check('#dialoog [name=pijn][value="1"]', force=True)
+        assert p.evaluate("['zwelling', 'stijfheid'].every(n => [...document.forms].flatMap(f => [...f.elements]).filter(e => e.name === n).every(e => e.required))")
+        p.check('#dialoog [name=gedaan][value=niet]', force=True)
+        assert not p.evaluate("[...document.forms].flatMap(f => [...f.elements]).some(e => e.name === 'zwelling' && e.required)")
+        p.click('#dialoog-annuleer')
+        p.goto(BASIS + '#/schema/quadriceps/1')
+        vak = p.locator('.reeks-vak')
+        expect(vak).to_contain_text('1,5 kg × 12, 10 keer · alles gehaald')
+        p.click('[data-reeks-open]'); expect(p.locator('[data-kg]').first).to_have_value('1.5')
+        p.click('.reeks-form [type=submit]'); expect(p.locator('#melding')).to_contain_text('minstens één reeks')
+        p.locator('[data-aantal]').nth(0).fill('12'); p.locator('[data-aantal]').nth(1).fill('12'); p.click('[data-erbij]'); p.locator('[data-aantal]').nth(2).fill('9')
+        p.evaluate("window.dispatchEvent(new Event('online'))"); p.wait_for_timeout(600)
+        expect(p.locator('[data-aantal]').nth(2)).to_have_value('9')  # bijwerken wist het formulier niet
+        p.click('.reeks-form [type=submit]'); expect(p.locator('#melding')).to_contain_text('alles gehaald')
+        p.check('.reeks-form [value=ja]', force=True)
+        assert p.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        p.screenshot(path='/tmp/reeks-patient.png')
+        server = lambda q: json.loads(q.evaluate("localStorage.getItem('mock-server')"))['reeksen']
+        p.evaluate("localStorage.setItem('mock-offline', '1')"); p.click('.reeks-form [type=submit]')
+        expect(vak).to_contain_text('Vandaag: 1,5 kg × 12, 12, 9 keer'); expect(p.locator('#melding')).to_contain_text('Nog niet verstuurd')
+        assert len(server(p)) == 2
+        p.goto(BASIS + '#/'); expect(p.locator('#niet-verstuurd')).to_contain_text('je genoteerde reeksen')
+        p.evaluate("localStorage.removeItem('mock-offline'); window.dispatchEvent(new Event('online'))")
+        expect(p.locator('#niet-verstuurd')).to_have_count(0)
+        assert len(server(p)) == 3 and server(p)[-1]['reeksen'] == [{'gewicht': 1.5, 'aantal': n} for n in (12, 12, 9)] and server(p)[-1]['gehaald'] is True
+        assert 'Mag zwaarder' not in p.content()
+        s2 = json.loads(p.evaluate("localStorage.getItem('mock-server')")); ctx.close()
+
+        ctx, p = open_app(browser, s2, 1024, 1366, 'camille@test.be')
+        expect(p.locator('.tegel-patienten')).to_be_visible(); p.goto(BASIS + '#/patienten/u-pat')
+        paneel = p.locator('.schema-paneel'); expect(paneel).to_contain_text('opletten met hamstringoefeningen')
+        paneel.locator('.schema-reeksen > summary').click()
+        slr = paneel.locator('.reeks-lijst > li').nth(1)
+        expect(slr).to_contain_text('Mag zwaarder'); expect(slr).to_contain_text('Alle keren (3)')  # vandaag telt nog niet, de twee keer ervoor wel
+        bfr = paneel.locator('.reeks-lijst > li').nth(3); bfr.locator('[data-reeks-open]').click()
+        bfr.locator('[data-kg]').first.fill('20'); bfr.locator('[data-aantal]').first.fill('30'); bfr.locator('[value=nee]').check(force=True); bfr.locator('[type=submit]').click()
+        expect(bfr).to_contain_text('Vandaag: 20 kg × 30 keer'); assert server(p)[-1]['plaats'] == 'praktijk'
+        paneel.screenshot(path='/tmp/reeks-therapeut.png')
+        oordeel = p.evaluate("""async ([r, g]) => { const { magZwaarder: m } = await import('/js/reeksen.js');
+            const kg = (x, n) => ({ ...x, reeksen: [{ gewicht: n, aantal: 10 }] }), [a, b] = r, B = 'week-3-4';
+            return [m([a, b], B, [g]), m([a, b], B, []), m([a, b], B, [{ ...g, zwelling: 'meer' }]), m([a, b], B, [{ ...g, stijfheid: '' }]), m([a], B, [g]),
+              m([{ ...a, gehaald: false }, b], B, [g]), m([kg(a, 5), kg(b, 4)], B, [g]), m([a, b], 'week-4-6', [g]), m([a, b], B, [{ ...g, datum: a.datum }])]; }""", [[reeks(3), reeks(5)], goed(2)])
+        assert oordeel == ['ja', 'knie', 'knie', 'knie', None, None, None, None, 'knie'], oordeel
+        # Zonder SQL 026 blijft alles werken
+        ctx.close()
+        s3 = {**s2, 'zonder_026': True}
+        ctx, p = open_app(browser, s3, 1024, 1366, 'camille@test.be'); expect(p.locator('.tegel-patienten')).to_be_visible(); p.goto(BASIS + '#/patienten/u-pat')
+        p.locator('.schema-reeksen > summary').click(); expect(p.locator('.schema-reeksen')).to_contain_text('026_oefenreeksen.sql'); ctx.close()
+        ctx, p = open_app(browser, s3, 390, 844, 'PT-TEST22'); expect(p.locator('.snelrij[href="#/vooruitgang"]')).to_be_visible(); p.wait_for_timeout(600)
+        p.goto(BASIS + '#/schema/quadriceps/1'); expect(p.locator('.viewer h1')).to_be_visible(); expect(p.locator('#mijn-reeksen')).to_have_count(0); ctx.close()
+        stap('quadricepsschema: gewicht en herhalingen per reeks, en wanneer verzwaren mag')
 
         # Therapeut: de ondergrens hoort bij de huidige stap, met de verschuiving van de ingreep
         for op_weg, tekst in ((True, 'De biologische ondergrens voor fase 2 is week 17'), (False, 'De biologische ondergrens voor fase 3 is week 17')):
