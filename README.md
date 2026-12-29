@@ -84,7 +84,8 @@ andere weg geen fiches te zien. De bestanden staan in een privé-opslag (bucket 
 
 ### De patiënt
 - Scant de QR-code met zijn gsm (of typt de code en het wachtwoord in) en ziet het startscherm **Vandaag**:
-  zijn fase, de oefeningen voor thuis (met dosering en notitie) en de knop **Vandaag aanduiden**.
+  zijn fase, het oefenschema met zijn week (bv. **Quadricepsschema · Week 2–3**, tik op **+** voor de oefeningen), de oefeningen voor thuis
+  uit het programma (met dosering en notitie) en de knop **Vandaag aanduiden**.
   Onderaan staan **Mijn oefeningen**, **Mijn oefenkalender**, **Mijn vooruitgang** en **Mijn testresultaten**.
   Na de eerste keer werkt het ook zonder internet.
 - Een patiënt ziet **enkel** de fiches in zijn eigen actieve programma's. Dat wordt afgedwongen in de databank (RLS).

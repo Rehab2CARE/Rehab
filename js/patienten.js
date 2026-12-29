@@ -21,7 +21,7 @@ import { WACHTRIJ_SLEUTEL, laadWachtrij, zetInWachtrij, nietVerstuurd, samenvoeg
 import { huidigLicht, ongezien, patientTekst, redenenPatient, LICHT, GRENZEN, DRINGEND } from './verkeerslicht.js';
 import { faseTitel, slotenHtml, vooruitgangHtml } from './vooruitgang.js';
 import { videoSpeelt } from './video.js';
-import { laadSchemas, huidigBlok, hoortBij, patientSectie, patientOefening, thuisKaarten, plaatsVan } from './schemas.js';
+import { laadSchemas, huidigBlok, hoortBij, patientSectie, patientOefening, vandaagBalk, plaatsVan } from './schemas.js';
 
 let ctx = null;          // hulpmiddelen uit app.js (zie initPatienten)
 let blobUrl = null;      // blob-URL van de geopende fiche in de patiëntweergave
@@ -890,10 +890,8 @@ function toonMijnProgramma(pagina = null) {
       <span><b>${PAGINAS[sleutel]}</b><span class="hulp">${sub}</span></span><span class="snelrij-pijl" aria-hidden="true">›</span></a></li>` : '';
     const gamesRij = games && ctx.spellen().length ? `<li><a class="snelrij" href="#/games">
       <span><b>Games</b><span class="hulp">Train je concentratie, reactie en geheugen</span></span><span class="snelrij-pijl" aria-hidden="true">›</span></a></li>` : '';
-    const thuis = [
-      ...zichtbaar.map(g => ({ titel: g.titel, kaarten: programmaKaarten(g, esc) })),
-      ...blokken.map(x => ({ titel: x.schema.titel, kaarten: thuisKaarten(x.schema, x.blok, esc) }))
-    ].filter(x => x.kaarten);
+    const thuis = zichtbaar.map(g => ({ titel: g.titel, kaarten: programmaKaarten(g, esc) })).filter(x => x.kaarten);
+    const balken = blokken.map(x => vandaagBalk(x.schema, x.blok, esc)).join('');
     const datum = new Date().toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long' });
     inhoud.innerHTML = `
       ${o ? faseBand(o, esc) : ''}
@@ -902,6 +900,10 @@ function toonMijnProgramma(pagina = null) {
       ${Object.values(beschikbaar).some(Boolean) ? `
         ${wachtMelding()}
         ${licht ? lichtBlok(licht, lichtTekst, esc) : ''}
+        ${balken ? `<section class="vandaag-oefeningen">
+          <h2>Je oefenschema</h2>
+          ${balken}
+        </section>` : ''}
         ${thuis.length ? `<section class="vandaag-oefeningen">
           <h2>Je oefeningen voor thuis</h2>
           ${thuis.map(x => `${thuis.length > 1 ? `<h3>${esc(x.titel)}</h3>` : ''}<ol class="kaarten">${x.kaarten}</ol>`).join('')}
