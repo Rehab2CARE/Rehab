@@ -346,6 +346,14 @@ def main():
         verzoeken = []
         ctx.route('https://www.youtube-nocookie.com/**', lambda r: (verzoeken.append(r.request.url), r.fulfill(body='<p>video</p>', content_type='text/html')))
         expect(p.locator('.snelrij[href="#/vooruitgang"]')).to_be_visible(); p.wait_for_timeout(800)
+        # Startscherm: naam van het schema en de week, de oefeningen pas na een tik op +
+        balk = p.locator('.vandaag-oefeningen .week-balk'); expect(balk).to_have_count(1); expect(balk.locator('summary')).to_contain_text('Quadricepsschema')
+        expect(balk.locator('summary')).to_contain_text('Week 0–1'); expect(p.locator('.st-rij:visible')).to_have_count(0)
+        p.screenshot(path='/tmp/vandaag-dicht.png', full_page=True); balk.locator('summary').click(); expect(p.locator('.st-rij:visible')).to_have_count(3)
+        assert p.evaluate('document.documentElement.scrollWidth <= innerWidth'); p.screenshot(path='/tmp/vandaag-open.png', full_page=True)
+        p.set_viewport_size({'width': 1024, 'height': 1366}); p.screenshot(path='/tmp/vandaag-ipad.png', full_page=True); p.set_viewport_size({'width': 390, 'height': 844})
+        balk.locator('.st-knop').first.click(); expect(p.locator('.viewer h1')).to_have_text('Quad set')
+        p.goto(BASIS + '#/'); balk.locator('summary').click(); expect(p.locator('.st-rij:visible')).to_have_count(0)
         p.goto(BASIS + '#/oefenen')
         expect(p.locator('.schema .week-balk')).to_have_count(1); expect(p.locator('.schema .st-rij:visible')).to_have_count(0)
         p.screenshot(path='/tmp/gsm-dicht.png', full_page=True); p.locator('.schema .week-balk summary').click()

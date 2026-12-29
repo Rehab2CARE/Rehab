@@ -117,18 +117,6 @@ function perPlaats(schema, blok) {
 
 // ---------- Patiënt ----------
 
-// Kaart van één oefening (startscherm "Vandaag")
-const schemaKaart = (schema, esc) => ({ o, i, def }) => `
-    <li><a class="kaart" href="#/schema/${encodeURIComponent(schema.id)}/${i}">
-      <span class="kaart-titel">${esc(def.naam || o.vak.naam)}</span>
-      <span class="kaart-dosering">${esc([o.frequentie, o.volume].filter(Boolean).join(' · '))}</span>
-      ${o.hoek ? `<span class="kaart-notitie">${esc(o.hoek)}</span>` : ''}
-      ${youtubeVideo(def.video) ? '<span class="kaart-notitie">▶ Met video</span>' : ''}
-    </a></li>`;
-
-// Enkel de oefeningen voor thuis (startscherm "Vandaag")
-export const thuisKaarten = (schema, blok, esc) => perPlaats(schema, blok).thuis.map(schemaKaart(schema, esc)).join('');
-
 // Tabel zoals in het artikel (Solie, bijlage A): de week links, dan oefening, hoe vaak, hoe zwaar, hoeveel en progressie.
 // taal = 'patient' of 'vak'. naam({ o, i, def }, tekst) geeft de aantikbare naam, uitleg(...) de uitklapbare inhoud (optioneel).
 const KOPPEN = {
@@ -164,16 +152,22 @@ function schemaTabel(schema, blok, taal, esc, { naam, uitleg }) {
 
 // Een week als balk: de oefeningen worden pas zichtbaar na een tik op de week. extra = wat er onder de tabel komt.
 const openWeken = new Set();
-function weekBalk(schema, blok, taal, esc, opties, { onder = '', extra = '' } = {}) {
+function weekBalk(schema, blok, taal, esc, opties, { titel = '', onder = '', extra = '' } = {}) {
   const sleutel = `${schema.id}/${blok.id}`;
   const { thuis, praktijk } = perPlaats(schema, blok);
   const n = thuis.length + praktijk.length;
   return `<details class="week-balk" data-week="${esc(sleutel)}" ${openWeken.has(sleutel) ? 'open' : ''}>
-      <summary><span class="week-titel">${esc(blok.titel)}</span>
-        <span class="hulp">${[onder && esc(onder), `${n} oefening${n === 1 ? '' : 'en'}`].filter(Boolean).join(' · ')}</span></summary>
+      <summary><span class="week-titel">${esc(titel || blok.titel)}</span>
+        <span class="hulp">${[titel && `<b>${esc(blok.titel)}</b>`, onder && esc(onder), `${n} oefening${n === 1 ? '' : 'en'}`].filter(Boolean).join(' · ')}</span></summary>
       ${schemaTabel(schema, blok, taal, esc, opties)}${extra}
     </details>`;
 }
+
+const patientOpties = (schema, esc) => ({ naam: (b, x, tekst) => `<a class="st-knop" href="#/schema/${encodeURIComponent(schema.id)}/${x.i}">${tekst}</a>` });
+
+// Startscherm "Vandaag": één balk met de korte naam van het schema ("Quadricepsschema") en de week waarin de patiënt zit
+export const vandaagBalk = (schema, blok, esc) => blok.oefeningen.length
+  ? weekBalk(schema, blok, 'patient', esc, patientOpties(schema, esc), { titel: (schema.titel_therapeut || schema.titel).split(/ [—–-] /)[0] }) : '';
 
 export function patientSectie(schema, blok, esc) {
   return `
@@ -182,7 +176,7 @@ export function patientSectie(schema, blok, esc) {
       <p class="schema-stap">Stap ${schema.blokken.indexOf(blok) + 1} van ${schema.blokken.length}</p>
       ${schema.uitleg ? `<p class="programma-opmerking">${esc(schema.uitleg)}</p>` : ''}
       <p class="hulp">Tik op je week om de oefeningen te zien, en op een oefening voor de uitleg. Maak ze pas moeilijker als je kinesitherapeut zegt dat het mag.</p>
-      ${weekBalk(schema, blok, 'patient', esc, { naam: (b, x, tekst) => `<a class="st-knop" href="#/schema/${encodeURIComponent(schema.id)}/${x.i}">${tekst}</a>` })}
+      ${weekBalk(schema, blok, 'patient', esc, patientOpties(schema, esc))}
       ${schema.pijnregel ? `<p class="hulp schema-pijn">${esc(schema.pijnregel)}</p>` : ''}
     </section>`;
 }
