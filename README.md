@@ -274,7 +274,10 @@ tegel open stond, zodat je na bv. een testmoment op dezelfde plek terugkomt.
   waarschuwt de app; jij beslist. **Eén stap terug** kan altijd.
 - **Andere stap kiezen** gebruik je als een patiënt later instapt of na een bijkomende ingreep. Daar kan je ook het schema verbergen.
   Koos je nog niets, dan ziet de patiënt stap 1, ook als de operatie al langer geleden is.
-- In **Schema bekijken** zie je per stap enkel de namen van de oefeningen. Tik op een naam om de uitleg, de dosering en de knoppen te openen.
+- In **Schema bekijken** staat het schema als tabel zoals in het artikel: de week links, dan oefening, frequentie, intensiteit, volume en
+  progressie. **Alle weken** toont alles onder elkaar; tik op een week om ze aan te passen. Met **Therapeut** en **Patiënt** wissel je tussen
+  vaktaal en patiënttaal. Tik op de naam van een oefening voor de uitleg (en, bij één week, de knoppen om te wijzigen).
+- De patiënt ziet bij **Mijn oefeningen** dezelfde tabel in patiënttaal, enkel voor de stap die jij vrijgaf.
 - De voorwaarden pas je aan via **Schema bekijken → Weken en voorwaarden wijzigen**. De startvoorwaarden zijn een voorstel, na te kijken.
 - **Video per oefening:** open het schema en tik op **Video's**. Plak per oefening de link van YouTube (ook een short of een verborgen video;
   een privévideo werkt niet). De patiënt ziet bij de oefening **Bekijk de video**. De video laadt pas als hij daarop tikt en heeft internet nodig.

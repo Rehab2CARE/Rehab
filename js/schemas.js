@@ -7,7 +7,8 @@
 // therapeut ze vrijgeeft (kolom patient_trajecten.schemas, zie 018_oefenschemas.sql):
 //   {} = de eerste stap · {"quadriceps": {"blok": "week-4-6", "sinds": "2026-12-28"}} = die stap · {"quadriceps": {"uit": true}} = verborgen
 //
-//   Therapeut:  #/schema/<id>[/<blok-id>]           alle blokken bekijken en aanpassen
+//   Therapeut:  #/schema/<id>                       tabel met alle weken
+//               #/schema/<id>/<blok-id>             één week, met aanpassen
 //   Patiënt:    #/schema/<id>/<oefening-nr>          één oefening uit het huidige blok
 
 import * as bron from './bron.js';
@@ -108,7 +109,7 @@ function perPlaats(schema, blok) {
 
 // ---------- Patiënt ----------
 
-// Sectie op de pagina "Mijn oefeningen": de kaarten van het huidige blok
+// Kaart van één oefening (startscherm "Vandaag")
 const schemaKaart = (schema, esc) => ({ o, i, def }) => `
     <li><a class="kaart" href="#/schema/${encodeURIComponent(schema.id)}/${i}">
       <span class="kaart-titel">${esc(def.naam || o.vak.naam)}</span>
@@ -120,17 +121,48 @@ const schemaKaart = (schema, esc) => ({ o, i, def }) => `
 // Enkel de oefeningen voor thuis (startscherm "Vandaag")
 export const thuisKaarten = (schema, blok, esc) => perPlaats(schema, blok).thuis.map(schemaKaart(schema, esc)).join('');
 
+// Tabel zoals in het artikel (Solie, bijlage A): de week links, dan oefening, hoe vaak, hoe zwaar, hoeveel en progressie.
+// taal = 'patient' of 'vak'. naam({ o, i, def }, tekst) geeft de aantikbare naam, uitleg(...) de uitklapbare inhoud (optioneel).
+const KOPPEN = {
+  patient: ['Oefening', 'Hoe vaak', 'Hoe zwaar', 'Hoeveel', 'Moeilijker maken'],
+  vak: ['Oefening', 'Frequentie', 'Intensiteit', 'Volume', 'Progressie']
+};
+function schemaTabel(schema, blokken, taal, esc, { naam, uitleg, week }) {
+  const koppen = KOPPEN[taal];
+  const rij = blok => x => {
+    const { o, def } = x;
+    const v = o.vak || {};
+    const praktijk = plaatsVan(schema, o) === 'praktijk';
+    const [titel, onder, ...cellen] = taal === 'vak'
+      ? [v.naam || def.naam || '', [], v.frequentie, v.intensiteit, v.volume, v.progressie]
+      : [def.naam || v.naam || '', [o.hoek, o.bereik, o.opmerking].filter(Boolean), o.frequentie, o.intensiteit, o.volume, o.progressie];
+    const open = uitleg && uitleg(blok, x);
+    return `<tr class="st-rij">
+        <td class="st-naam">${naam(blok, x, `${esc(titel)}${youtubeVideo(def.video) ? ' <span class="st-video" title="Met video">▶<span class="sr-only"> met video</span></span>' : ''}`)}
+          <span class="label ${praktijk ? 'label-praktijk' : 'label-aan'}">${praktijk ? 'Praktijk' : 'Thuis'}</span>
+          ${onder.map(r => `<span class="st-onder">${esc(r)}</span>`).join('')}</td>
+        ${cellen.map((c, n) => `<td data-kop="${koppen[n + 1]}">${esc(c || '')}</td>`).join('')}
+      </tr>${open ? `<tr class="st-uitleg" ${open.open ? '' : 'hidden'}><td colspan="5">${open.html}</td></tr>` : ''}`;
+  };
+  return `<table class="schema-tabel">
+    <thead><tr><th scope="col"><span class="sr-only">Week</span></th>${koppen.map(k => `<th scope="col">${k}</th>`).join('')}</tr></thead>
+    ${blokken.map(b => {
+      const { thuis, praktijk } = perPlaats(schema, b);
+      const lijst = taal === 'patient' ? [...thuis, ...praktijk] : [...thuis, ...praktijk].sort((a, c) => a.i - c.i);
+      return lijst.length ? `<tbody data-blok="${esc(b.id)}">${lijst.map(rij(b)).join('').replace('<tr class="st-rij">',
+        `<tr class="st-rij"><th scope="rowgroup" class="st-week" rowspan="${lijst.length * (uitleg ? 2 : 1)}">${week ? week(b) : `<span>${esc(b.titel)}</span>`}</th>`)}</tbody>` : '';
+    }).join('')}
+  </table>`;
+}
+
 export function patientSectie(schema, blok, esc) {
-  const { thuis, praktijk } = perPlaats(schema, blok);
-  const kaart = schemaKaart(schema, esc);
   return `
     <section class="programma schema" data-schema="${esc(schema.id)}">
       <h2>${esc(schema.titel)}</h2>
       <p class="schema-stap">Stap ${schema.blokken.indexOf(blok) + 1} van ${schema.blokken.length}</p>
       ${schema.uitleg ? `<p class="programma-opmerking">${esc(schema.uitleg)}</p>` : ''}
-      ${thuis.length ? `<h3 class="schema-plaats">Thuis</h3><ol class="kaarten">${thuis.map(kaart).join('')}</ol>` : ''}
-      ${praktijk.length ? `<h3 class="schema-plaats">Samen met je kine in de praktijk</h3>
-        <ol class="kaarten kaarten-praktijk">${praktijk.map(kaart).join('')}</ol>` : ''}
+      <p class="hulp">Tik op een oefening voor de uitleg. Maak ze pas moeilijker als je kinesitherapeut zegt dat het mag.</p>
+      ${schemaTabel(schema, [blok], 'patient', esc, { naam: (b, x, tekst) => `<a class="st-knop" href="#/schema/${encodeURIComponent(schema.id)}/${x.i}">${tekst}</a>` })}
       ${schema.pijnregel ? `<p class="hulp schema-pijn">${esc(schema.pijnregel)}</p>` : ''}
     </section>`;
 }
@@ -420,6 +452,7 @@ function oefeningUit(r, oud = {}) {
 
 // Opengeklapte oefeningen in het overzicht: blijven open als het scherm na een wijziging opnieuw getekend wordt
 const opengeklapt = new Set();
+let weergave = 'vak'; // 'vak' (therapeut) of 'patient': in welke taal de tabel staat
 
 export async function toonSchema(delen) {
   const { esc, inhoud } = ctx;
@@ -431,36 +464,31 @@ export async function toonSchema(delen) {
     inhoud.innerHTML = `<h1>Schema</h1><div class="leeg">${esc(e.message)}</div>`;
     return;
   }
-  const blok = s.blokken.find(b => b.id === delen[1]) || s.blokken[0];
+  const blok = s.blokken.find(b => b.id === delen[1]) || null; // null = alle weken
   const online = navigator.onLine;
   $('#kruimels').innerHTML = `${thuis} <a href="#/protocollen">Protocollen</a> <span class="sep">›</span> <span class="huidig">${esc(s.titel)}</span>`;
   document.title = s.titel_therapeut || s.titel;
-  const { thuis: th, praktijk } = perPlaats(s, blok);
   const knop = (actie, i, tekst, { extra = '', uit = false, label = '' } = {}) =>
     `<button class="knop knop-plat klein ${extra}" data-actie="${actie}" data-i="${i}" ${label ? `aria-label="${label}"` : ''} ${online && !uit ? '' : 'disabled'}>${tekst}</button>`;
-  const sleutel = o => [s.id, blok.id, o.oefening, plaatsVan(s, o)].join('/');
-  const kaart = ({ o, i, def }) => `
-    <li class="paneel schema-vak"><details data-klap="${esc(sleutel(o))}" ${opengeklapt.has(sleutel(o)) ? 'open' : ''}>
-      <summary><h3>${esc(def.naam || o.vak?.naam || '')}</h3></summary>
-      ${oefeningHtml(s, o, esc, { kop: '' })}
-      <details class="schema-vaktekst"><summary>Vaktekst (werkboek)</summary>
-        <dl>
-          <dt>Oefening</dt><dd>${esc(o.vak?.naam || '')}</dd>
-          <dt>Frequentie</dt><dd>${esc(o.vak?.frequentie || '')}</dd>
-          <dt>Intensiteit</dt><dd>${esc(o.vak?.intensiteit || '')}</dd>
-          <dt>Volume</dt><dd>${esc(o.vak?.volume || '')}</dd>
-          <dt>Progressie</dt><dd>${esc(o.vak?.progressie || '')}</dd>
-          ${o.vak?.bereik ? `<dt>Bereik</dt><dd>${esc(o.vak.bereik)}</dd>` : ''}
-        </dl>
-      </details>
-      <div class="knoppen schema-acties">
-        ${knop('regel', i, 'Dosering wijzigen')}
-        ${knop('oefening', i, 'Oefening wijzigen')}
-        ${knop('op', i, '↑', { uit: i === 0, label: 'Naar boven' })}
-        ${knop('neer', i, '↓', { uit: i === blok.oefeningen.length - 1, label: 'Naar onder' })}
-        ${knop('weg', i, 'Uit dit blok', { extra: 'knop-gevaar' })}
-      </div>
-    </details></li>`;
+  const sleutel = (b, x) => [s.id, b.id, x.o.oefening, plaatsVan(s, x.o)].join('/');
+  const adres = b => `#/schema/${encodeURIComponent(s.id)}${b ? '/' + encodeURIComponent(b.id) : ''}`;
+  const uitleg = (b, x) => ({
+    open: opengeklapt.has(sleutel(b, x)),
+    html: `${oefeningHtml(s, x.o, esc, { kop: weergave === 'vak' ? 'h3' : '' })}
+      ${x.o.vak?.bereik ? `<h2 class="schema-kop">Bereik (enkel voor het team)</h2><p>${esc(x.o.vak.bereik)}</p>` : ''}
+      ${blok ? `<div class="knoppen schema-acties">
+        ${knop('regel', x.i, 'Dosering wijzigen')}
+        ${knop('oefening', x.i, 'Oefening wijzigen')}
+        ${knop('op', x.i, '↑', { uit: x.i === 0, label: 'Naar boven' })}
+        ${knop('neer', x.i, '↓', { uit: x.i === b.oefeningen.length - 1, label: 'Naar onder' })}
+        ${knop('weg', x.i, 'Uit dit blok', { extra: 'knop-gevaar' })}
+      </div>` : ''}`
+  });
+  const tabel = () => schemaTabel(s, blok ? [blok] : s.blokken, weergave, esc, {
+    uitleg,
+    naam: (b, x, tekst) => `<button type="button" class="st-knop" data-klap="${esc(sleutel(b, x))}" aria-expanded="${opengeklapt.has(sleutel(b, x))}">${tekst}</button>`,
+    week: b => blok ? `<span>${esc(b.titel)}</span>` : `<a href="${adres(b)}" title="Deze week openen om aan te passen"><span>${esc(b.titel)}</span></a>`
+  });
   inhoud.innerHTML = `
     <h1>${esc(s.titel_therapeut || s.titel)}${s.status === 'concept' ? ' <span class="label label-concept">concept</span>' : ''}</h1>
     <p class="ondertitel">De patiënt ziet enkel de stap die je voor hem vrijgaf, in patiënttaal. De week is de vroegste datum.</p>
@@ -472,25 +500,36 @@ export async function toonSchema(delen) {
       <button class="knop knop-plat" id="schema-algemeen" ${online ? '' : 'disabled'}>Algemene teksten</button>
       <button class="knop knop-plat" id="schema-videos" ${online ? '' : 'disabled'}>Video's (${Object.values(s.oefeningen).filter(d => youtubeVideo(d.video)).length} van ${Object.keys(s.oefeningen).length})</button>
     </div>
-    <nav class="schema-blokken" aria-label="Blokken">${s.blokken.map(b => `
-      <a class="knop ${b.id === blok.id ? 'knop-hoofd' : 'knop-plat'} klein" href="#/schema/${encodeURIComponent(s.id)}/${encodeURIComponent(b.id)}"
-        ${b.id === blok.id ? 'aria-current="page"' : ''}>${esc(b.titel)}</a>`).join('')}</nav>
-    <div class="strook-kop">
+    <nav class="schema-blokken" aria-label="Weken">${[null, ...s.blokken].map(b => `
+      <a class="knop ${b === blok ? 'knop-hoofd' : 'knop-plat'} klein" href="${adres(b)}" ${b === blok ? 'aria-current="page"' : ''}>${b ? esc(b.titel) : 'Alle weken'}</a>`).join('')}</nav>
+    ${blok ? `<div class="strook-kop">
       <h2>${esc(blok.titel)} <span class="hulp">· ${esc(blok.poort || '')}</span></h2>
       <button class="knop knop-plat klein" id="blok-wijzig" ${online ? '' : 'disabled'}>Weken en voorwaarden wijzigen</button>
     </div>
-    ${blok.voorwaarden?.length ? `<p class="hulp">Voor je deze stap vrijgeeft:</p><ul class="schema-voorwaarden">${blok.voorwaarden.map(v => `<li>${esc(v)}</li>`).join('')}</ul>` : ''}
-    ${th.length ? `<h3 class="schema-plaats">Thuis</h3><ul class="schema-lijst">${th.map(kaart).join('')}</ul>` : ''}
-    ${praktijk.length ? `<h3 class="schema-plaats">Samen met je kine in de praktijk</h3><ul class="schema-lijst">${praktijk.map(kaart).join('')}</ul>` : ''}
-    ${blok.oefeningen.length ? '' : '<div class="leeg">Nog geen oefeningen in dit blok.</div>'}
-    <div class="knoppen"><button class="knop knop-hoofd" id="regel-nieuw" ${online ? '' : 'disabled'}>+ Oefening toevoegen aan dit blok</button></div>
+    ${blok.voorwaarden?.length ? `<p class="hulp">Voor je deze stap vrijgeeft:</p><ul class="schema-voorwaarden">${blok.voorwaarden.map(v => `<li>${esc(v)}</li>`).join('')}</ul>` : ''}` : ''}
+    <div class="schema-weergave" role="group" aria-label="Weergave">
+      ${[['vak', 'Therapeut'], ['patient', 'Patiënt']].map(([w, n]) => `<button type="button" class="knop ${weergave === w ? 'knop-hoofd' : 'knop-plat'} klein" data-weergave="${w}" aria-pressed="${weergave === w}">${n}</button>`).join('')}
+      <span class="hulp">Tik op een oefening voor de uitleg.${blok ? '' : ' Tik op een week om ze aan te passen.'}</span>
+    </div>
+    <div id="schema-tabel">${tabel()}</div>
+    ${blok && !blok.oefeningen.length ? '<div class="leeg">Nog geen oefeningen in dit blok.</div>' : ''}
+    ${blok ? `<div class="knoppen"><button class="knop knop-hoofd" id="regel-nieuw" ${online ? '' : 'disabled'}>+ Oefening toevoegen aan dit blok</button></div>` : ''}
     <details class="paneel schema-bron"><summary>Bron en afspraken</summary>
       <p>${esc(s.bron || '')}</p>
       <ul>${(s.notitie_therapeut || []).map(n => `<li>${esc(n)}</li>`).join('')}</ul>
     </details>`;
 
-  inhoud.querySelectorAll('[data-klap]').forEach(d => d.addEventListener('toggle', () => {
-    if (d.open) opengeklapt.add(d.dataset.klap); else opengeklapt.delete(d.dataset.klap);
+  inhoud.querySelectorAll('[data-klap]').forEach(k => k.addEventListener('click', () => {
+    const uit = k.closest('tr').nextElementSibling;
+    uit.hidden = !uit.hidden;
+    k.setAttribute('aria-expanded', String(!uit.hidden));
+    if (uit.hidden) opengeklapt.delete(k.dataset.klap); else opengeklapt.add(k.dataset.klap);
+  }));
+  inhoud.querySelectorAll('[data-weergave]').forEach(k => k.addEventListener('click', () => {
+    if (weergave === k.dataset.weergave) return;
+    weergave = k.dataset.weergave;
+    const y = window.scrollY;
+    toonSchema(delen).then(() => { window.scrollTo(0, y); $(`[data-weergave="${weergave}"]`)?.focus({ preventScroll: true }); });
   }));
   const bi = s.blokken.indexOf(blok);
   const metBlok = fn => kopie => fn(kopie.blokken[bi], kopie);
@@ -505,7 +544,7 @@ export async function toonSchema(delen) {
       { naam: 'notities', label: 'Afspraken voor het team', soort: 'tekstvak', rijen: 4, waarde: (s.notitie_therapeut || []).join('\n'), hulp: 'Eén afspraak per regel.' }
     ] });
     if (!r) return;
-    bewaar(s, k => { k.titel = r.titel; k.uitleg = r.uitleg; k.pijnregel = r.pijnregel; k.status = r.status; k.notitie_therapeut = regels(r.notities); }, blok.id);
+    bewaar(s, k => { k.titel = r.titel; k.uitleg = r.uitleg; k.pijnregel = r.pijnregel; k.status = r.status; k.notitie_therapeut = regels(r.notities); }, blok?.id);
   });
 
   // Alle video's in één keer: een veld per oefening
@@ -521,7 +560,7 @@ export async function toonSchema(delen) {
       const link = r[`video${i}`];
       if (!link) delete k.oefeningen[id].video;
       else if (youtubeVideo(link)) k.oefeningen[id].video = link;
-    }), blok.id);
+    }), blok?.id);
     if (fout.length) ctx.melding(`Geen YouTube-link, niet bewaard: ${fout.join(', ')}.`);
   });
 

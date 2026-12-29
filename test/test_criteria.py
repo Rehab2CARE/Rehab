@@ -320,13 +320,21 @@ def main():
         expect(p.locator('#melding')).to_contain_text('niet bewaard: Knie strekken tegen een elastiek')
         # Een oefening wijzigen houdt de video
         # De uitleg gaat pas open na een tik op de naam, en blijft open na een wijziging
-        expect(p.locator('.schema-vak summary h3')).to_have_count(3); expect(p.locator('.schema-vak .schema-dosering:visible')).to_have_count(0)
-        p.screenshot(path='/tmp/schema-dicht.png')
-        p.locator('.schema-vak summary h3').first.click(); expect(p.locator('.schema-vak .schema-dosering:visible')).to_have_count(1)
+        expect(p.locator('[data-klap]')).to_have_count(3); expect(p.locator('.schema-dosering:visible')).to_have_count(0)
+        p.locator('[data-klap]').first.click(); expect(p.locator('.schema-dosering:visible')).to_have_count(1)
         p.locator('[data-actie=oefening]').first.click(); expect(p.locator('#dialoog [name=video]')).to_have_value('https://youtu.be/abcdefghijk')
         p.fill('#dialoog [name=naam]', 'Quad set'); p.fill('#dialoog [name=video]', 'fout'); p.click('#dialoog-ok')
-        expect(p.locator('.schema-vak h3').first).to_have_text('Quad set'); expect(p.locator('.schema-vak .schema-dosering:visible')).to_have_count(1)
-        p.screenshot(path='/tmp/schema-open.png')
+        expect(p.locator('.st-uitleg h3').first).to_have_text('Quad set'); expect(p.locator('.schema-dosering:visible')).to_have_count(1)
+        # Tabel zoals in het artikel: per week of alle weken, in vaktaal of patiënttaal
+        expect(p.locator('.schema-tabel thead')).to_contain_text('Frequentie'); expect(p.locator('.st-naam').first).to_contain_text('Quad set (lang zittend)')
+        p.click('[data-weergave=patient]'); expect(p.locator('.schema-tabel thead')).to_contain_text('Hoe vaak'); expect(p.locator('.st-naam').first).to_contain_text('Quad set')
+        expect(p.locator('.st-naam').first).not_to_contain_text('lang zittend')
+        p.click('.schema-blokken a >> text=Alle weken'); expect(p.locator('.schema-tabel tbody')).to_have_count(11); expect(p.locator('[data-actie]')).to_have_count(0)
+        n = p.locator('.st-rij').count(); assert n == p.evaluate("fetch('/data/schema-quadriceps.json').then(r => r.json()).then(s => s.blokken.reduce((t, b) => t + b.oefeningen.length, 0))"), n
+        assert p.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        p.screenshot(path='/tmp/tabel-patient-ipad.png', full_page=True)
+        p.click('[data-weergave=vak]'); expect(p.locator('.schema-tabel thead')).to_contain_text('Progressie'); p.screenshot(path='/tmp/tabel-vak.png', full_page=True)
+        p.locator('.st-week a').nth(3).click(); expect(p.locator('h2').first).to_contain_text('Week 3–4'); expect(p.locator('.schema-tabel tbody')).to_have_count(1)
         expect(p.locator('#schema-videos')).to_have_text("Video's (1 van 27)")
         s2 = json.loads(p.evaluate("localStorage.getItem('mock-server')")); ctx.close()
         ctx, p = open_app(browser, s2, 390, 844, 'PT-TEST22')
@@ -334,7 +342,10 @@ def main():
         ctx.route('https://www.youtube-nocookie.com/**', lambda r: (verzoeken.append(r.request.url), r.fulfill(body='<p>video</p>', content_type='text/html')))
         expect(p.locator('.snelrij[href="#/vooruitgang"]')).to_be_visible(); p.wait_for_timeout(800)
         p.goto(BASIS + '#/oefenen')
-        expect(p.locator('.schema .kaart', has_text='Met video')).to_have_count(1)
+        expect(p.locator('.schema .st-video')).to_have_count(1); expect(p.locator('.schema .st-rij')).to_have_count(3)
+        assert 'lang zittend' not in p.locator('main').text_content() and p.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        p.screenshot(path='/tmp/tabel-gsm.png', full_page=True)
+        p.locator('.schema .st-knop').first.click(); expect(p.locator('.viewer h1')).to_have_text('Quad set')
         p.goto(BASIS + '#/schema/quadriceps/0')
         expect(p.locator('[data-video-start]')).to_be_visible(); assert not verzoeken  # niets naar YouTube vóór de tik
         p.click('[data-video-start]'); expect(p.locator('.video iframe')).to_be_visible()

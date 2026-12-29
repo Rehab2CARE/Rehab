@@ -666,7 +666,6 @@ button.kal-dag:active { background: var(--hoofdkleur-licht); }
 .schema-oefening h1 { margin-bottom: 6px; }
 .schema-blokken { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 18px; }
 .schema-blokken .knop { min-height: 44px; }
-.schema-lijst { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
 .video { margin: 14px 0; }
 .video .hulp { margin: 6px 0 0; }
 .video iframe { display: block; width: 100%; max-width: 760px; aspect-ratio: 16 / 9; border: 0; border-radius: var(--radius); background: #000; }
@@ -689,18 +688,38 @@ button.kal-dag:active { background: var(--hoofdkleur-licht); }
 .schema-voorwaarden { margin: 6px 0 14px; padding-left: 1.3em; line-height: 1.5; }
 .schema-voorwaarden .ok { color: var(--hoofdkleur); font-weight: 600; list-style: '✓ '; }
 .schema-voorwaarden .nog { color: #a86b00; font-weight: 600; list-style: '○ '; }
-.schema-vak { padding-top: 6px; padding-bottom: 6px; }
-.schema-vak h3 { margin: 0; }
-.schema-vak > details > summary { cursor: pointer; min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 12px; list-style: none; }
-.schema-vak > details > summary::-webkit-details-marker { display: none; }
-.schema-vak > details > summary::after { content: '+'; font-size: 1.5rem; line-height: 1; color: var(--tekst-zacht); }
-.schema-vak > details[open] > summary::after { content: '–'; }
-.schema-vak > details[open] { padding-bottom: 12px; }
-.schema-vaktekst { margin-top: 12px; }
-.schema-vaktekst summary, .schema-bron summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; color: var(--hoofdkleur); }
-.schema-vaktekst dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 6px 0 0; }
-.schema-vaktekst dt { color: var(--tekst-zacht); }
-.schema-vaktekst dd { margin: 0; }
+/* Tabel zoals in het artikel: week verticaal links, om de andere week grijs. Op de gsm wordt elke rij een blokje. */
+.schema-weergave { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; }
+.schema-tabel { width: 100%; border-collapse: collapse; font-size: .86rem; line-height: 1.4; margin: 12px 0 18px; }
+.schema-tabel th, .schema-tabel td { border: 1px solid var(--rand-sterk); padding: 10px; text-align: left; vertical-align: top; }
+.schema-tabel thead th { background: var(--band); color: var(--band-tekst); border-color: var(--band-lijn); font-weight: 600; }
+.schema-tabel thead th:first-child { width: 46px; }
+.schema-tabel thead th:nth-child(2) { width: 27%; }
+.schema-tabel thead th:nth-child(3) { width: 13%; }
+.schema-tabel thead th:nth-child(6) { width: 26%; }
+.schema-tabel tbody:nth-of-type(odd) { background: var(--hoofdkleur-licht); }
+.schema-tabel tbody { border-top: 2px solid var(--hoofdkleur); }
+.schema-tabel .st-week { padding: 8px 0; text-align: center; vertical-align: middle; }
+.schema-tabel .st-week span { writing-mode: vertical-rl; transform: rotate(180deg); font: 700 1.3rem/1 var(--letter-titel); letter-spacing: .02em; white-space: nowrap; }
+.schema-tabel .st-week a { display: flex; align-items: center; justify-content: center; min-height: 120px; height: 100%; color: inherit; text-decoration: none; }
+.st-knop { display: block; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: var(--tekst); font: 600 .95rem/1.35 var(--letter); text-align: left; text-decoration: underline; text-decoration-color: var(--rand-sterk); text-underline-offset: 3px; cursor: pointer; }
+.st-knop[aria-expanded="true"] { color: var(--accent-sterk); }
+.st-video { color: var(--accent-sterk); font-size: .8em; }
+.st-onder { display: block; margin-top: 6px; color: var(--tekst-zacht); }
+.schema-tabel .st-uitleg > td { padding: 14px 18px 18px; background: var(--kaart); font-size: 1rem; }
+@media (max-width: 700px) {
+  .schema-tabel, .schema-tabel tbody, .schema-tabel .st-uitleg:not([hidden]), .schema-tabel .st-uitleg > td { display: block; }
+  .schema-tabel thead { display: none; }
+  .schema-tabel tbody { position: relative; padding-left: 38px; border: 1px solid var(--rand-sterk); border-top: 2px solid var(--hoofdkleur); min-height: 150px; }
+  .schema-tabel .st-week { position: absolute; left: 0; top: 0; bottom: 0; width: 38px; display: flex; align-items: center; justify-content: center; border: 0; border-right: 1px solid var(--rand-sterk); }
+  .schema-tabel .st-rij { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 10px 12px; border-top: 1px solid var(--rand-sterk); gap: 8px 10px; }
+  .schema-tabel .st-rij:first-child { border-top: 0; }
+  .schema-tabel .st-rij > td { border: 0; padding: 0; overflow-wrap: anywhere; hyphens: auto; }
+  .schema-tabel .st-naam, .schema-tabel .st-rij > td:last-child { grid-column: 1 / -1; }
+  .schema-tabel .st-rij > td[data-kop]::before { content: attr(data-kop); display: block; color: var(--tekst-zacht); font-size: .78rem; font-weight: 600; }
+  .schema-tabel .st-uitleg > td { border: 0; border-top: 1px solid var(--rand); padding: 12px; }
+}
+.schema-bron summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; color: var(--hoofdkleur); }
 .schema-bron { margin-top: 20px; }
 .schema-acties { margin-top: 12px; flex-wrap: wrap; }
 .schema-acties .knop { min-height: 44px; min-width: 44px; }
